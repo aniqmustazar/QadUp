@@ -1,0 +1,12 @@
+[
+  {
+    "faqId": "faq-sample-placeholder",
+    "question": { "ms": "[CONTOH] Soalan rekaan — gantikan sebelum semakan kandungan", "en": "[SAMPLE] Fictional question — replace before content review" },
+    "answer": { "ms": "[CONTOH] Teks pemegang tempat. Ini bukan panduan agama.", "en": "[SAMPLE] Placeholder text. This is not religious guidance." },
+    "sourceIds": ["src-muftiselangor-6112"],
+    "topics": ["sample"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "cardId": "card-quran-short",
+    "action": { "ms": "Baca sedikit ayat al-Quran", "en": "Read a short portion of the Qur'an" },
+    "minutes": 2,
+    "cost": "free",
+    "interests": ["quran"],
+    "sourceIds": ["src-hadith-muslim-804a"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  {
+    "cardId": "card-salam",
+    "action": { "ms": "Beri salam kepada seseorang", "en": "Greet someone with salam" },
+    "minutes": 1,
+    "cost": "free",
+    "interests": ["kindness"],
+    "sourceIds": ["src-hadith-muslim-54a"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  {
+    "cardId": "card-smile",
+    "action": { "ms": "Senyum ketika menegur seseorang", "en": "Smile when greeting someone" },
+    "minutes": 1,
+    "cost": "free",
+    "interests": ["kindness"],
+    "sourceIds": ["src-hadith-tirmidhi-1956"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  {
+    "cardId": "card-kind-word",
+    "action": { "ms": "Ucapkan kata-kata yang baik kepada seseorang", "en": "Say something kind to someone" },
+    "minutes": 1,
+    "cost": "free",
+    "interests": ["kindness"],
+    "sourceIds": ["src-hadith-bukhari-2989"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  {
+    "cardId": "card-clear-path",
+    "action": { "ms": "Alihkan halangan kecil dari laluan jika selamat", "en": "Clear a small obstacle from a walkway when safe" },
+    "minutes": 1,
+    "cost": "free",
+    "interests": ["community"],
+    "sourceIds": ["src-hadith-bukhari-2989"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  {
+    "cardId": "card-charity",
+    "action": { "ms": "Bersedekah sedikit mengikut kemampuan", "en": "Give a small amount to charity within your means" },
+    "minutes": "variable",
+    "cost": "variable",
+    "interests": ["charity"],
+    "sourceIds": ["src-hadith-bukhari-1417"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  }
+]
