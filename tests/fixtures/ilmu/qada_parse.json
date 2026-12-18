@@ -1,0 +1,5 @@
+{ "content": {
+  "periods": [{ "mode": "dates", "from": "2027-03-01", "to": "2027-03-12", "years": null, "extraDays": null, "prayers": ["subuh"], "pattern": "weekdays", "weekdays": [1, 2, 3, 4, 5] }],
+  "quickCounts": { "subuh": null, "zohor": null, "asar": null, "maghrib": null, "isyak": 4 },
+  "ambiguities": [{ "field": "periods[0].to", "phrase": "dua minggu", "question": "Adakah dua minggu itu berakhir pada 12 Mac?" }]
+} }
