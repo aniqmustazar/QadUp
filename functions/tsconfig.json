@@ -1,0 +1,17 @@
+{
+  // rootDir is the repo root so tsc compiles the shared ../lib/schedule (and what it imports) into dist/
+  // next to the worker: one module, no hand-kept copy (ADR-03). The build then copies content/timetables.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "rootDir": "..",
+    "outDir": "dist",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

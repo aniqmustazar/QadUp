@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env.local
+*.log
+# Public params file; the root .gitignore excludes .env*
+!.env.qadup-staging
