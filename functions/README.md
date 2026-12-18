@@ -1,3 +1,8 @@
+> **DEPRECATED (2026-12-19).** No Blaze plan: dispatch now runs in the Next.js route `app/api/push/dispatch`
+> (and the daily sweep in `app/api/push/sweep`), called by a free external cron (see `docs/cron-setup.md`).
+> The logic moved to `lib/push/dispatch.ts`, `lib/push/sweep.ts` and `lib/push/occurrences.ts`. This folder is kept,
+> frozen, only until the route is proven, then it will be deleted. Do not deploy it or change it.
+
 # QadUp reminder worker (REM-04)
 
 Two scheduled Firebase Functions in `asia-southeast1`:

@@ -40,7 +40,7 @@ export function questionTopics(question: string, hits: CatalogSource[], catalog:
 
 /** Clips ILMU may choose from: published, not withdrawn, sharing a topic with the retrieved sources (TAN-05). */
 export function candidateVideos(topics: ReadonlySet<string>, catalog: Catalog): CatalogVideo[] {
-  return catalog.videos.filter((v) => !v.withdrawn && isPublishable(v) && v.topics.some((t) => topics.has(t))).slice(0, 6);
+  return catalog.videos.filter((v) => isPublishable(v) && v.topics.some((t) => topics.has(t))).slice(0, 6);
 }
 
 /** Best published FAQ on one of these topics, or null. Used only on the fallback path (TAN-03). */

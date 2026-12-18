@@ -9,16 +9,16 @@ type ContentStatus = 'verified' | 'pending' | 'withdrawn';
 export interface CatalogSource {
   sourceId: string; publisher: string;
   authorityType: 'mufti' | 'jakim' | 'quran' | 'hadith' | 'scholar' | 'institution';
-  jurisdiction?: string | null; title: Localized; url: string; language: string; publishedAt?: string;
+  jurisdiction?: string | null; title: Localized; url: string; language: string; publishedAt?: string | null;
   excerpt?: Localized | null; summary?: Localized | null; excerptPermission: 'quote' | 'summaryOnly';
   topics: string[]; aliases: string[]; status: ContentStatus;
 }
 export interface CatalogFaq { faqId: string; question: Localized; answer: Localized; sourceIds: string[]; topics: string[]; status: ContentStatus }
 export interface CatalogRoute { routeId: string; name: string; url: string; jurisdiction?: string | null; topics: string[]; status: ContentStatus }
 export interface CatalogVideo {
-  videoId: string; platform: ClipRef['platform']; platformId: string; title: string; publisher: string;
-  speakerId: string; language: string; durationSec: number; segmentStartSec?: number; topics: string[];
-  withdrawn: boolean; status: ContentStatus;
+  videoId: string; platform: ClipRef['platform']; platformId: string; title: string; publisher: string | null;
+  speakerId: string; language: string; durationSec: number | null; segmentStartSec?: number | null; topics: string[];
+  status: ContentStatus;                                    // withdrawn is a status (T6), so isPublishable drops it
 }
 export interface CatalogSpeaker { speakerId: string; name: string; status: ContentStatus }
 export interface Catalog {
@@ -54,7 +54,8 @@ export function resolveVideos(videoIds: string[], catalog: Catalog): ClipRef[] {
   return videoIds.flatMap((id) => {
     const v = catalog.videos.find((x) => x.videoId === id);
     const speaker = v && speakers.get(v.speakerId);
-    if (!v || !speaker || v.withdrawn || !isPublishable(v)) return [];
+    // ClipRef needs a duration; a catalog entry still missing one (null) cannot be shown yet.
+    if (!v || !speaker || !isPublishable(v) || v.durationSec == null) return [];
     return [{
       videoId: v.videoId, platform: v.platform, title: v.title, speaker: { speakerId: speaker.speakerId, name: speaker.name },
       language: v.language, durationSec: v.durationSec, ...(v.segmentStartSec != null ? { startSec: v.segmentStartSec } : {}),
