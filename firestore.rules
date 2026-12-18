@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Reminder data (subscriptions, occurrences, rateLimits) is reached only through the Admin SDK
+// from Vercel routes and the Functions worker, which bypass rules. Browsers get nothing (QUAL-02, 05 §6).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
