@@ -1,0 +1,64 @@
+// QAD-08: completion log keyed by completionId (ADR-04). Entries are never hard-deleted here.
+import { PRAYERS, type LogCompletionInput, type PrayerType, type QadaLogEntry } from '@/lib/contracts/qada';
+import { localDate } from '@/lib/clock';
+import { openQadUpDb } from './open';
+import { PLAN_KEY } from './schema';
+
+export class LogNotFoundError extends Error {
+  constructor() { super('not_found'); this.name = 'LogNotFoundError'; }
+}
+
+/** One entry per completionId: a repeat `add` is `alreadySaved`. A met override is cleared in the same transaction. */
+export async function add(input: LogCompletionInput, now: Date): Promise<'saved' | 'alreadySaved'> {
+  const tx = (await openQadUpDb()).transaction(['qadaLog', 'qadaPlan'], 'readwrite');
+  try {
+    const { completionId, prayer, source } = input; // copy only known fields into the record
+    await tx.objectStore('qadaLog').add({ completionId, prayer, source, localDate: localDate(now), recordedAt: now.toISOString(), state: 'active' });
+    const plans = tx.objectStore('qadaPlan');
+    const plan = await plans.get(PLAN_KEY);
+    if (plan?.schedule.nextOverride === prayer) {
+      await plans.put({ ...plan, schedule: { ...plan.schedule, nextOverride: null } }, PLAN_KEY);
+    }
+    await tx.done; // progress recomputes only after commit
+    return 'saved';
+  } catch (e) {
+    tx.done.catch(() => {}); // the failed request aborted the transaction; its rejection is handled here
+    if ((e as DOMException)?.name === 'ConstraintError') return 'alreadySaved';
+    throw e;
+  }
+}
+
+export async function undo(completionId: string, now: Date): Promise<'undone' | 'alreadyUndone'> {
+  const tx = (await openQadUpDb()).transaction('qadaLog', 'readwrite');
+  const rec = await tx.store.get(completionId);
+  if (!rec) throw new LogNotFoundError();
+  if (rec.state === 'undone') return 'alreadyUndone';
+  await tx.store.put({ ...rec, state: 'undone', undoneAt: now.toISOString() });
+  await tx.done;
+  return 'undone';
+}
+
+/** Active entries per prayer from the byPrayerState index, independent of log length. */
+export async function activeCounts(): Promise<Record<PrayerType, number>> {
+  const db = await openQadUpDb();
+  const counts = await Promise.all(PRAYERS.map((p) => db.countFromIndex('qadaLog', 'byPrayerState', [p, 'active'])));
+  return Object.fromEntries(PRAYERS.map((p, i) => [p, counts[i]])) as Record<PrayerType, number>;
+}
+
+/** Prayer of the most recent active entry, for the QAD-05 cycle. */
+export async function lastActivePrayer(): Promise<PrayerType | null> {
+  const tx = (await openQadUpDb()).transaction('qadaLog');
+  let latest: QadaLogEntry | null = null;
+  // Newest local date first; within one date pick the latest recordedAt.
+  for await (const cur of tx.store.index('byLocalDate').iterate(null, 'prev')) {
+    if (latest && cur.value.localDate !== latest.localDate) break;
+    if (cur.value.state === 'active' && (!latest || cur.value.recordedAt > latest.recordedAt)) latest = cur.value;
+  }
+  return latest?.prayer ?? null;
+}
+
+/** History, newest first, including undone entries (the UI shows their state). */
+export async function list(): Promise<QadaLogEntry[]> {
+  const all = await (await openQadUpDb()).getAll('qadaLog');
+  return all.sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+}
