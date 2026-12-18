@@ -1,0 +1,28 @@
+{
+  "guideId": "guide-subuh",
+  "prayer": "subuh",
+  "name": { "ms": "Subuh", "en": "Subuh (Fajr)" },
+  "rakaat": 2,
+  "preparation": [
+    { "ms": "Berwuduk", "en": "Perform wudu" },
+    { "ms": "Pastikan badan, pakaian dan tempat bersih", "en": "Make sure your body, clothing and place are clean" },
+    { "ms": "Tutup aurat", "en": "Cover your aurat" },
+    { "ms": "Menghadap kiblat", "en": "Face the qibla" }
+  ],
+  "steps": [
+    { "stepId": "niat", "title": { "ms": "Niat dalam hati untuk solat qada Subuh", "en": "Intention in the heart to make up Subuh" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "takbiratul-ihram", "title": { "ms": "Takbiratul ihram", "en": "Opening takbir (takbiratul ihram)" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "fatihah", "title": { "ms": "Bacaan al-Fatihah", "en": "Recite al-Fatihah" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "rukuk", "title": { "ms": "Rukuk", "en": "Bowing (rukuk)" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "iktidal", "title": { "ms": "Iktidal", "en": "Standing up from bowing (iktidal)" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "sujud", "title": { "ms": "Sujud, duduk antara dua sujud, sujud kedua", "en": "Prostration, sitting between prostrations, second prostration" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "ulang-rakaat", "title": { "ms": "Bangun dan ulang langkah bacaan hingga sujud untuk rakaat ke-2", "en": "Stand and repeat the steps from recitation to prostration for rakaat 2" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "tasyahud-akhir", "title": { "ms": "Tasyahud akhir", "en": "Final tashahhud" }, "arabic": null, "rumi": null, "meaning": null },
+    { "stepId": "salam", "title": { "ms": "Salam", "en": "Closing salam" }, "arabic": null, "rumi": null, "meaning": null }
+  ],
+  "sourceIds": ["src-muftiwp-niat", "src-muftiwp-priority", "src-muftiwp-qada-times", "src-muftiselangor-6112"],
+  "audio": null,
+  "status": "pending",
+  "verifiedAt": null,
+  "verifiedBy": null
+}
