@@ -1,0 +1,29 @@
+{
+  "version": "test.1",
+  "sources": [
+    { "sourceId": "src-test-zakat-01", "publisher": "Fictional Mufti Office", "authorityType": "mufti", "jurisdiction": "Wilayah Persekutuan",
+      "title": { "ms": "Panduan zakat simpanan (contoh)", "en": "Savings zakat guide (sample)" }, "url": "https://example.org/zakat",
+      "language": "ms", "excerpt": null, "summary": { "ms": "Ringkasan rekaan tentang nisab.", "en": "Fictional summary about nisab." },
+      "excerptPermission": "summaryOnly", "topics": ["zakat"], "aliases": ["nisab", "zakat simpanan", "savings zakat"], "status": "verified" },
+    { "sourceId": "src-test-fasting-01", "publisher": "Fictional Institution", "authorityType": "institution", "jurisdiction": null,
+      "title": { "ms": "Qada puasa (contoh)", "en": "Making up fasts (sample)" }, "url": "https://example.org/puasa",
+      "language": "en", "excerpt": { "ms": "Petikan rekaan.", "en": "Fictional excerpt." }, "summary": null,
+      "excerptPermission": "quote", "topics": ["fasting"], "aliases": ["puasa", "fasting", "fidyah"], "status": "verified" },
+    { "sourceId": "src-test-withdrawn-01", "publisher": "Fictional Publisher", "authorityType": "scholar", "jurisdiction": null,
+      "title": { "ms": "Ditarik balik", "en": "Withdrawn" }, "url": "https://example.org/old",
+      "language": "ms", "excerpt": null, "summary": { "ms": "x", "en": "x" },
+      "excerptPermission": "summaryOnly", "topics": ["zakat"], "aliases": ["nisab"], "status": "withdrawn" }
+  ],
+  "faqs": [
+    { "faqId": "faq-test-fasting-01", "question": { "ms": "Bagaimana qada puasa?", "en": "How do I make up fasts?" },
+      "answer": { "ms": "Jawapan rekaan.", "en": "Fictional answer." }, "sourceIds": ["src-test-fasting-01"], "topics": ["fasting"], "status": "verified" }
+  ],
+  "routes": [
+    { "routeId": "route-test-mufti-wp", "name": "Fictional Mufti Office consultation", "url": "https://example.org/consult", "jurisdiction": "Wilayah Persekutuan", "topics": ["zakat", "inheritance"], "status": "verified" }
+  ],
+  "videos": [
+    { "videoId": "vid-test-01", "platform": "youtube", "platformId": "AAAAAAAAAAA", "title": "Sample talk", "publisher": "Sample Channel",
+      "speakerId": "spk-test-01", "language": "ms", "durationSec": 300, "segmentStartSec": 30, "topics": ["zakat"], "withdrawn": false, "status": "verified" }
+  ],
+  "speakers": [ { "speakerId": "spk-test-01", "name": "Sample Speaker", "status": "verified" } ]
+}
