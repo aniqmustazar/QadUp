@@ -12,7 +12,7 @@ export type OccurrenceStatus = 'pending' | 'claimed' | 'sent' | 'failed' | 'expi
 
 /** Firestore `occurrences/{occurrenceKey}`. Dates are Firestore Timestamps once stored (TTL needs a timestamp). */
 export interface OccurrenceDoc {
-  subscriptionId: string; slotId: string; kind: 'slot' | 'prep' | 'snooze'; localDate: string;
+  schemaVersion: 1; subscriptionId: string; slotId: string; kind: 'slot' | 'prep' | 'snooze'; localDate: string;
   settingsRevision: number; timetableVersion: string | null;
   dueAt: Date; expiresAt: Date; status: OccurrenceStatus; leaseUntil: Date | null; attempts: number;
 }
@@ -47,7 +47,7 @@ export function nextDue(slot: PushSlot, settings: PushSettings, timetable: Timet
 
 export function occurrenceDoc(subscriptionId: string, slot: PushSlot, due: Due, settingsRevision: number, timetableVersion: string | null): OccurrenceDoc {
   return {
-    subscriptionId, slotId: slot.slotId, kind: slot.kind === 'prep' ? 'prep' : 'slot', localDate: due.localDate,
+    schemaVersion: 1, subscriptionId, slotId: slot.slotId, kind: slot.kind === 'prep' ? 'prep' : 'slot', localDate: due.localDate,
     settingsRevision, timetableVersion, dueAt: due.dueAt, expiresAt: new Date(due.dueAt.getTime() + FRESHNESS_MS),
     status: 'pending', leaseUntil: null, attempts: 0,
   };

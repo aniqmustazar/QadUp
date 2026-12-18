@@ -2,9 +2,8 @@
 import type { Result } from '@/lib/contracts/common';
 import type { PushState, ReminderState } from '@/lib/contracts/schedule';
 import { localDate, systemClock } from '@/lib/clock';
-import { openQadUpDb } from '@/lib/db/open';
+import * as planRepo from '@/lib/db/planRepo';
 import { DEFAULT_CONTROLS, getPushRecord, type PushControls, type PushRecord } from '@/lib/db/pushRepo';
-import { PLAN_KEY } from '@/lib/db/schema';
 import { disable, enable, pushSupported, readLocal, snooze, syncPushSettings } from '@/lib/push/register';
 import { retryPendingCancellation } from '@/lib/reset';
 import { nextReminder, timetableAvailability } from '@/lib/schedule';
@@ -63,14 +62,7 @@ export const remindersPort: ReminderPort = {
   getReminderState,
 
   confirmCoverage: (zone) => thenState(async () => {
-    // TODO(contract): T1's planRepo owns qadaPlan writes; swap for its coverage setter in Phase C. No revision bump.
-    const db = await openQadUpDb();
-    const tx = db.transaction('qadaPlan', 'readwrite');
-    const plan = await tx.store.get(PLAN_KEY);
-    if (!plan) { tx.abort(); await tx.done.catch(() => {}); return { ok: false, error: { category: 'validation_failed', retryable: false, messageKey: 'error.validationFailed' } }; }
-    const at = systemClock.now().toISOString();
-    await tx.store.put({ ...plan, zone, coverageConfirmedAt: at, updatedAt: at }, PLAN_KEY);
-    await tx.done;
+    if (!(await planRepo.confirmCoverage(zone, systemClock.now()))) return { ok: false, error: { category: 'validation_failed', retryable: false, messageKey: 'error.validationFailed' } };
     return syncPushSettings();                              // zone and timetable version change on the server too
   }),
 

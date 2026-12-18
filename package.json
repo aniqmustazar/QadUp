@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "lint:content": "node scripts/content-lint.ts",
+    "prebuild": "node scripts/content-lint.ts"
   },
   "dependencies": {
     "firebase-admin": "^14.7.0",

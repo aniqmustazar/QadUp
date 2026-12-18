@@ -4,9 +4,11 @@ import {
   PushSettingsSchema, type CreateSubscriptionResponse, type PushSettings, type SubscriptionStatusResponse, type TimetableSnapshot,
 } from '@/lib/contracts/schedule';
 import { localDate, systemClock } from '@/lib/clock';
-import { openQadUpDb } from '@/lib/db/open';
+import * as planRepo from '@/lib/db/planRepo';
+import * as prefsRepo from '@/lib/db/prefsRepo';
+import { currentTimetable } from '@/lib/db/timetableRepo';
 import { DEFAULT_CONTROLS, EMPTY_PUSH, getPushRecord, putPushRecord, type PushControls, type PushRecord } from '@/lib/db/pushRepo';
-import { PLAN_KEY, PREFS_KEY, type PreferencesRecord, type QadaPlanRecord } from '@/lib/db/schema';
+import type { PreferencesRecord, QadaPlanRecord } from '@/lib/db/schema';
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (category: AppError['category'], messageKey: string): Result<never> =>
@@ -61,13 +63,9 @@ export async function deleteSubscription(rec: PushRecord): Promise<'cancelled' |
   return r.error.retryable ? 'pending' : 'failed';
 }
 
-// TODO(contract): read through T1's planRepo/prefsRepo and T2's timetableRepo once merged (Phase C). Read-only here.
 export async function readLocal(): Promise<{ plan: QadaPlanRecord | null; prefs: PreferencesRecord | null; timetable: TimetableSnapshot | null }> {
-  const db = await openQadUpDb();
-  const [plan, prefs, all] = await Promise.all([db.get('qadaPlan', PLAN_KEY), db.get('preferences', PREFS_KEY), db.getAll('timetables')]);
-  const today = localDate(systemClock.now());
-  const wly = all.filter((t) => t.zone === 'WLY01').sort((a, b) => b.coveredTo.localeCompare(a.coveredTo));
-  return { plan: plan ?? null, prefs: prefs ?? null, timetable: wly.find((t) => t.coveredFrom <= today && today <= t.coveredTo) ?? wly[0] ?? null };
+  const [plan, prefs, timetable] = await Promise.all([planRepo.get(), prefsRepo.get(), currentTimetable(localDate(systemClock.now()))]);
+  return { plan: plan ?? null, prefs: prefs ?? null, timetable };
 }
 
 /** Server settings: slot times only, never counts, logs or qada prayer types (REM-03, ADR-15). */

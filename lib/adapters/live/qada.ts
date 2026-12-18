@@ -4,14 +4,15 @@ import { LocalTimeSchema } from '@/lib/contracts/common';
 import { PrayerTypeSchema } from '@/lib/contracts/qada';
 import type { ScheduleSlot, TimetableSnapshot } from '@/lib/contracts/schedule';
 import type { QadaPort } from '@/lib/ports';
-import { systemClock } from '@/lib/clock';
-import { openQadUpDb } from '@/lib/db/open';
+import { localDate, systemClock } from '@/lib/clock';
+import { currentTimetable } from '@/lib/db/timetableRepo';
 import type { QadaPlanRecord } from '@/lib/db/schema';
 import * as planRepo from '@/lib/db/planRepo';
 import * as logRepo from '@/lib/db/logRepo';
 import { estimate } from '@/lib/qada/estimate';
 import { nextPrayer, planSummary, todayState } from '@/lib/qada/progress';
 import { parseDescription } from '@/lib/tanya/api';
+import { syncPushSettings } from '@/lib/push/register';
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (category: AppError['category'], messageKey: string, retryable = false): Result<never> =>
@@ -24,11 +25,9 @@ function localError(e: unknown): Result<never> {
   return fail('local_write_failed', 'error.localWriteFailed', true);
 }
 
-// TODO(T2): read through T2's lib/db/timetableRepo once merged; this direct read only picks the newest WLY01 copy.
 async function readTimetable(plan: QadaPlanRecord | undefined): Promise<TimetableSnapshot | null> {
   if (!plan?.coverageConfirmedAt) return null; // anchored slots stay suspended until the user confirms WLY01 (REM-01)
-  const all = await (await openQadUpDb()).getAll('timetables');
-  return all.filter((t) => t.zone === 'WLY01').sort((a, b) => b.coveredTo.localeCompare(a.coveredTo))[0] ?? null;
+  return currentTimetable(localDate(systemClock.now()));
 }
 
 async function summaryOf(plan: QadaPlanRecord) {
@@ -99,7 +98,9 @@ export const qadaPort: QadaPort = {
   async updateSchedule(slots, baseRevision) {
     if (!slots.every(validSlot)) return fail('validation_failed', 'error.validationFailed');
     try {
-      return ok(await summaryOf(await planRepo.updateSchedule(slots, baseRevision, systemClock.now())));
+      const summary = await summaryOf(await planRepo.updateSchedule(slots, baseRevision, systemClock.now()));
+      await syncPushSettings().catch(() => {}); // saved locally; a failed server sync shows on the Reminders screen
+      return ok(summary);
     } catch (e) {
       return localError(e);
     }

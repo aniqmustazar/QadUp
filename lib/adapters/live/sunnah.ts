@@ -6,7 +6,6 @@ import { getInstallSalt, rollover, updateDay } from '@/lib/db/sunnahRepo';
 import type { SunnahDayRecord } from '@/lib/db/schema';
 import type { SunnahPort } from '@/lib/ports';
 import * as sunnah from '@/lib/sunnah';
-// TODO(contract): path and shape requested from T6 (array of SunnahCard plus `status`).
 import catalog from '@/content/catalog/v1/sunnah-cards.json';
 
 // shortcut: only withdrawn cards are dropped here; the production gate on non-`verified` cards is T6's content lint

@@ -55,3 +55,15 @@ export async function setNextOverride(prayer: PrayerType | null): Promise<QadaPl
   await tx.done;
   return next;
 }
+
+/** REM-01 WLY01 confirmation. Not a plan edit, so no revision bump. Returns undefined when there is no plan. */
+export async function confirmCoverage(zone: 'WLY01', now: Date): Promise<QadaPlanRecord | undefined> {
+  const tx = (await openQadUpDb()).transaction('qadaPlan', 'readwrite');
+  const cur = await tx.store.get(PLAN_KEY);
+  if (!cur) return undefined;
+  const at = now.toISOString();
+  const next = { ...cur, zone, coverageConfirmedAt: at, updatedAt: at };
+  await tx.store.put(next, PLAN_KEY);
+  await tx.done;
+  return next;
+}

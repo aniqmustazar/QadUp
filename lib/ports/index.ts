@@ -60,6 +60,7 @@ export interface SunnahPort {
 export type ClearLocalDataResult = { local: 'cleared' | 'failed'; push: 'none' | 'cancelled' | 'pending' | 'failed' };
 
 export interface SettingsPort {
+  getLanguage(): Promise<Lang>;
   setLanguage(lang: Lang): Promise<Result<void>>;
   clearLocalData(): Promise<ClearLocalDataResult>;
 }

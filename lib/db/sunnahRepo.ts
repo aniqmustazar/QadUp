@@ -7,7 +7,6 @@ import type { SunnahDayRecord } from './schema';
 const SALT_KEY = 'installSalt';
 
 /** Random per-install value, created on first use, never sent anywhere (SUN-01). */
-// TODO(contract): needs the `meta` store (key string → string) requested from T0; schema v1 does not have it yet.
 export async function getInstallSalt(): Promise<string> {
   const db = await openQadUpDb();
   const tx = db.transaction('meta', 'readwrite');

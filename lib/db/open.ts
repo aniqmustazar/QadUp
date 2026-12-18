@@ -20,6 +20,7 @@ export function openQadUpDb(): Promise<IDBPDatabase<QadUpDB>> {
         db.createObjectStore('tanyaThreads', { keyPath: 'threadId' }).createIndex('byLastActivity', 'lastActivityAt');
         db.createObjectStore('tanyaMessages', { keyPath: 'messageId' }).createIndex('byThreadSeq', ['threadId', 'seq']);
         db.createObjectStore('sunnahDays', { keyPath: 'localDate' });
+        db.createObjectStore('meta');
       }
     },
     // Another tab upgraded or deleted the database: close so it is not blocked, reopen on next call.

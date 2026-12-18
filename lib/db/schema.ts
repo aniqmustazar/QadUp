@@ -2,7 +2,7 @@
 import type { DBSchema } from 'idb';
 import type { Lang } from '@/lib/contracts/common';
 import type { EstimateEntry, PrayerTarget, PrayerType, QadaLogEntry } from '@/lib/contracts/qada';
-import type { PushState, ScheduleSlot, TimetableSnapshot } from '@/lib/contracts/schedule';
+import type { PushSettings, PushState, ScheduleSlot, TimetableSnapshot } from '@/lib/contracts/schedule';
 import type { TanyaSavePreference } from '@/lib/contracts/tanya';
 import type { SunnahFilters } from '@/lib/contracts/sunnah';
 
@@ -34,6 +34,7 @@ export interface PreferencesRecord {
 export interface PushRegistrationRecord {
   subscriptionId: string | null; managementToken: string | null; endpointHash: string | null;
   settingsRevision: number | null; state: PushState; lastSyncedAt: string | null;
+  controls?: Pick<PushSettings, 'quietHours' | 'pausedUntil' | 'remindersActive'>; // set before or while push is on
 }
 
 export interface TanyaThreadRecord { threadId: string; title: string; createdAt: string; lastActivityAt: string; language: Lang }
@@ -64,6 +65,7 @@ export interface QadUpDB extends DBSchema {
   tanyaThreads: { key: string; value: TanyaThreadRecord; indexes: { byLastActivity: string } };
   tanyaMessages: { key: string; value: TanyaMessageRecord; indexes: { byThreadSeq: [string, number] } };
   sunnahDays: { key: string; value: SunnahDayRecord };
+  meta: { key: string; value: string };                          // SUN-01 installSalt
 }
 
-export type StoreName = 'qadaPlan' | 'qadaLog' | 'drafts' | 'preferences' | 'timetables' | 'pushRegistration' | 'tanyaThreads' | 'tanyaMessages' | 'sunnahDays';
+export type StoreName = 'qadaPlan' | 'qadaLog' | 'drafts' | 'preferences' | 'timetables' | 'pushRegistration' | 'tanyaThreads' | 'tanyaMessages' | 'sunnahDays' | 'meta';
