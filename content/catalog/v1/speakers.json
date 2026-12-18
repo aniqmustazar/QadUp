@@ -1,0 +1,24 @@
+[
+  {
+    "speakerId": "spk-azhar-idrus",
+    "name": "Ustaz Azhar Idrus",
+    "roles": ["author", "speaker"],
+    "credentials": [],
+    "bio": null,
+    "profileSourceIds": ["src-profile-azhar-idrus"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  {
+    "speakerId": "spk-nur-hadi-zahalan",
+    "name": "Ustaz Dr. Nur Muhammad Hadi Zahalan",
+    "roles": ["speaker"],
+    "credentials": [],
+    "bio": null,
+    "profileSourceIds": ["src-profile-nur-hadi-zahalan"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  }
+]

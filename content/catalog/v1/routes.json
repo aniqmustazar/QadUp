@@ -1,0 +1,22 @@
+[
+  {
+    "routeId": "route-muftiwp",
+    "name": "Pejabat Mufti Wilayah Persekutuan",
+    "url": "https://www.muftiwp.gov.my/",
+    "jurisdiction": "Wilayah Persekutuan",
+    "topics": ["qada", "personal-ruling"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  },
+  {
+    "routeId": "route-muftiselangor-emusykil",
+    "name": "Jabatan Mufti Negeri Selangor — e-Musykil",
+    "url": "https://emusykil.muftiselangor.gov.my/",
+    "jurisdiction": "Selangor",
+    "topics": ["qada", "personal-ruling"],
+    "status": "pending",
+    "verifiedAt": null,
+    "verifiedBy": null
+  }
+]
