@@ -5,7 +5,7 @@ import type {
   QadaLogEntry, QadaPlanSummary, TodayState,
 } from '@/lib/contracts/qada';
 import type { ReminderState, ScheduleSlot } from '@/lib/contracts/schedule';
-import type { TanyaAnswer, TanyaAskInput, TanyaSavePreference, TanyaThreadSummary, TranscribeResult } from '@/lib/contracts/tanya';
+import type { TanyaAnswer, TanyaAskInput, TanyaSavePreference, TanyaThreadSummary } from '@/lib/contracts/tanya';
 import type { SunnahDayView, SunnahFilters } from '@/lib/contracts/sunnah';
 import type { HistoryResult, Routine } from '@/lib/contracts/journey';
 
@@ -36,10 +36,10 @@ export interface ReminderPort {
 export interface TanyaPort {
   getSavePreference(): Promise<TanyaSavePreference>;
   setTanyaSavePreference(p: 'save' | 'noSave'): Promise<Result<void>>;
-  startRecording(): Promise<Result<void>>;
-  stopRecording(): Promise<Result<Blob>>;
-  cancelRecording(): void;
-  transcribe(audio: Blob, consent: true): Promise<Result<TranscribeResult>>;
+  speechSupported(): boolean;   // browser speech recognition; false hides the voice button
+  listen(lang: Lang, onText: (text: string) => void): Promise<Result<string>>;   // call only after voice consent
+  stopListening(): void;
+  cancelListening(): void;
   ask(input: TanyaAskInput): Promise<Result<TanyaAnswer>>;
   listThreads(): Promise<Result<TanyaThreadSummary[]>>;
   openThread(threadId: string): Promise<Result<unknown>>;   // messages per 03 §3.3

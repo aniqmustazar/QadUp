@@ -3,7 +3,7 @@
 import type { AppError, ErrorCategory, Lang, Result } from '@/lib/contracts/common';
 import type { ParseProposal } from '@/lib/contracts/qada';
 import type { HistoryResult, Routine } from '@/lib/contracts/journey';
-import type { TanyaAnswer, TanyaAnswerRequest, TranscribeResult } from '@/lib/contracts/tanya';
+import type { TanyaAnswer, TanyaAnswerRequest } from '@/lib/contracts/tanya';
 
 const RETRYABLE: ReadonlySet<ErrorCategory> = new Set(['rate_limited', 'stale_revision', 'provider_timeout', 'provider_unavailable', 'provider_invalid_output', 'internal', 'local_write_failed']);
 
@@ -33,15 +33,6 @@ export async function parseDescription(text: string): Promise<Result<ParsePropos
 /** POST /api/tanya/answer. */
 export async function postTanyaAnswer(req: TanyaAnswerRequest): Promise<Result<TanyaAnswer>> {
   return call('/api/tanya/answer', json(req), (b) => b as TanyaAnswer);
-}
-
-/** POST /api/tanya/transcribe (multipart, consent=true). */
-export async function postTranscribe(audio: Blob, durationSec: number): Promise<Result<TranscribeResult>> {
-  const form = new FormData();
-  form.set('audio', audio, 'audio');
-  form.set('consent', 'true');
-  form.set('durationSec', String(durationSec));
-  return call('/api/tanya/transcribe', { method: 'POST', body: form }, (b) => b as TranscribeResult);
 }
 
 /** POST /api/tanya/journey, step "history". Never saves. */

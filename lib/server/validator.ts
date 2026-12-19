@@ -1,5 +1,5 @@
-// ILMU output is untrusted data (05 §9). Schema plus ID, marker and URL checks (ADR-09, TAN-03).
-import { IlmuAnswerSchema, type IlmuAnswer } from '@/lib/contracts/tanya';
+// Model output is untrusted data (05 §9). Schema plus ID, marker and URL checks (ADR-09, TAN-03).
+import { AiAnswerSchema, type AiAnswer } from '@/lib/contracts/tanya';
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; problem: string };
 
@@ -10,12 +10,12 @@ export function parseJson(raw: string): Checked<unknown> {
   catch { return { ok: false, problem: 'reply is not valid JSON' }; }
 }
 
-export function validateIlmuAnswer(
+export function validateAiAnswer(
   raw: string, allowed: { sources: ReadonlySet<string>; videos: ReadonlySet<string> },
-): Checked<IlmuAnswer> {
+): Checked<AiAnswer> {
   const json = parseJson(raw);
   if (!json.ok) return json;
-  const parsed = IlmuAnswerSchema.safeParse(json.value);
+  const parsed = AiAnswerSchema.safeParse(json.value);
   if (!parsed.success) return { ok: false, problem: `schema mismatch at ${parsed.error.issues[0]?.path.join('.') || 'root'}` };
   const a = parsed.data;
 

@@ -1,17 +1,17 @@
-// POST /api/tanya/answer pipeline (04 §5, TAN-01, TAN-03–TAN-05): retrieve → ILMU → validate (one repair) → resolve,
+// POST /api/tanya/answer pipeline (04 §5, TAN-01, TAN-03–TAN-05): retrieve → model → validate (one repair) → resolve,
 // else FAQ or limitation. Server only; nothing here is persisted or logged.
 import 'server-only';
 import { z } from 'zod';
 import type { Lang } from '@/lib/contracts/common';
-import { IlmuAnswerSchema, type TanyaAnswer, type TanyaAnswerRequest } from '@/lib/contracts/tanya';
-import { chatWithRepair, type ChatFn, type ChatMessage, type JsonFormat } from './ilmu';
+import { AiAnswerSchema, type TanyaAnswer, type TanyaAnswerRequest } from '@/lib/contracts/tanya';
+import { chatWithRepair, type ChatFn, type ChatMessage, type JsonFormat } from './ai';
 import { resolveCitations, resolveVideos, routesFor, toSourceRef, type Catalog, type CatalogSource, type CatalogVideo } from './resolver';
 import { candidateVideos, findFaq, questionTopics, retrieve } from './retriever';
-import { parseJson, validateIlmuAnswer, type Checked } from './validator';
+import { parseJson, validateAiAnswer, type Checked } from './validator';
 
 export const ANSWER_TIMEOUT_MS = 20_000;   // 04 §5: one budget for the first try and the repair retry
 
-const FORMAT: JsonFormat = { name: 'tanya_answer', schema: z.toJSONSchema(IlmuAnswerSchema) as Record<string, unknown> };
+const FORMAT: JsonFormat = { name: 'tanya_answer', schema: z.toJSONSchema(AiAnswerSchema) as Record<string, unknown> };
 const GeneralSchema = z.object({ answer: z.string().trim().min(1).max(4000) });
 const GENERAL_FORMAT: JsonFormat = { name: 'tanya_general', schema: z.toJSONSchema(GeneralSchema) as Record<string, unknown> };
 
@@ -93,7 +93,7 @@ export async function answerTanya(req: TanyaAnswerRequest, catalog: Catalog, cha
 
   const videos = candidateVideos(topics, catalog);
   const allowed = { sources: new Set(hits.map((s) => s.sourceId)), videos: new Set(videos.map((v) => v.videoId)) };
-  const result = await chatWithRepair(chat, buildMessages(req, hits, videos), FORMAT, signal, (raw) => validateIlmuAnswer(raw, allowed));
+  const result = await chatWithRepair(chat, buildMessages(req, hits, videos), FORMAT, signal, (raw) => validateAiAnswer(raw, allowed));
 
   if (!result.ok) {
     if (result.category === 'rate_limited') return { ok: false, category: 'rate_limited' };

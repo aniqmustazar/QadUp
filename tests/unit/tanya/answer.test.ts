@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import catalogJson from '../../fixtures/ilmu/catalog.json';
+import catalogJson from '../../fixtures/ai/catalog.json';
 import type { TanyaAnswerRequest } from '@/lib/contracts/tanya';
-import { IlmuError, type ChatFn } from '@/lib/server/ilmu';
+import { AiError, type ChatFn } from '@/lib/server/ai';
 import type { Catalog } from '@/lib/server/resolver';
 import { retrieve } from '@/lib/server/retriever';
 import { answerTanya } from '@/lib/server/tanyaAnswer';
@@ -49,7 +49,7 @@ describe('answerTanya', () => {
   });
 
   it('timeout → provider_unavailable limitation with consultation routes', async () => {
-    const out = await answerTanya(req('nisab zakat'), catalog, async () => { throw new IlmuError('provider_timeout'); });
+    const out = await answerTanya(req('nisab zakat'), catalog, async () => { throw new AiError('provider_timeout'); });
     expect(out).toMatchObject({ ok: true, value: { status: 'limitation', reason: 'provider_unavailable', routes: [{ routeId: 'route-test-mufti-wp' }] } });
   });
 
@@ -60,7 +60,7 @@ describe('answerTanya', () => {
   });
 
   it('timeout on a topic with a verified FAQ → faq status with its sources', async () => {
-    const out = await answerTanya(req('How does fidyah work for fasting?'), catalog, async () => { throw new IlmuError('provider_unavailable'); });
+    const out = await answerTanya(req('How does fidyah work for fasting?'), catalog, async () => { throw new AiError('provider_unavailable'); });
     expect(out).toMatchObject({ ok: true, value: { status: 'faq', faq: { faqId: 'faq-test-fasting-01', citations: [{ marker: 1 }] } } });
   });
 
@@ -80,12 +80,12 @@ describe('answerTanya', () => {
     const insufficient = JSON.stringify({ status: 'insufficient_evidence', answer: '', claimSourceIds: [], reason: '', videoIds: [] });
     const ok = await answerTanya(req('nisab zakat'), catalog, vi.fn<ChatFn>().mockResolvedValueOnce(insufficient).mockResolvedValueOnce('{"answer":"Umum."}'));
     expect(ok).toMatchObject({ ok: true, value: { status: 'general', text: 'Umum.' } });
-    const down = await answerTanya(req('Completely unrelated words'), catalog, async () => { throw new IlmuError('provider_unavailable'); });
+    const down = await answerTanya(req('Completely unrelated words'), catalog, async () => { throw new AiError('provider_unavailable'); });
     expect(down).toMatchObject({ ok: true, value: { status: 'limitation', reason: 'insufficient_evidence' } });
   });
 
-  it('ILMU rate limit → rate_limited error for the route', async () => {
-    const out = await answerTanya(req('nisab zakat'), catalog, async () => { throw new IlmuError('rate_limited'); });
+  it('Provider rate limit → rate_limited error for the route', async () => {
+    const out = await answerTanya(req('nisab zakat'), catalog, async () => { throw new AiError('rate_limited'); });
     expect(out).toEqual({ ok: false, category: 'rate_limited' });
   });
 });

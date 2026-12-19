@@ -38,7 +38,7 @@ export function questionTopics(question: string, hits: CatalogSource[], catalog:
   return new Set([...hits.flatMap((s) => s.topics), ...named]);
 }
 
-/** Clips ILMU may choose from: published, not withdrawn, sharing a topic with the retrieved sources (TAN-05). */
+/** Clips the model may choose from: published, not withdrawn, sharing a topic with the retrieved sources (TAN-05). */
 export function candidateVideos(topics: ReadonlySet<string>, catalog: Catalog): CatalogVideo[] {
   return catalog.videos.filter((v) => isPublishable(v) && v.topics.some((t) => topics.has(t))).slice(0, 6);
 }

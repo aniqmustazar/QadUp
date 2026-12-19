@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppError, Lang } from '@/lib/contracts/common';
-import { TRANSCRIBE_MAX_BYTES, type Citation, type RecorderState, type TanyaAnswer, type TanyaSavePreference } from '@/lib/contracts/tanya';
+import { type Citation, type RecorderState, type TanyaAnswer, type TanyaSavePreference } from '@/lib/contracts/tanya';
 import { useTanya } from '@/lib/ports/context';
 import { Panel, PortError, Sheet, useDaybreak, usePortResult } from '@/components/ui/Daybreak';
 import { JourneyFlow } from './JourneyFlow';
+import { MAX_SECONDS } from '@/lib/tanya/speech';
+
+const noSubscribe = () => () => {};
 
 type Exchange = { question: string; answer: TanyaAnswer };
 type ThreadMessage = { role: 'user' | 'assistant'; text: string; answer?: TanyaAnswer };
@@ -88,70 +91,44 @@ export function TanyaScreen({ startHistory = false, embedBlocked = false, report
   const [journey, setJourney] = useState(false);
   const thread = useRef<string>(null);
   const sendId = useRef<string>(null);
-  const audio = useRef<Blob>(null);
+  const beforeVoice = useRef('');
   const recording = useRef(false);
   const provider = useRef(tanya);
+  // Server render has no SpeechRecognition, so the voice button appears only after hydration.
+  const canSpeak = useSyncExternalStore(noSubscribe, () => tanya.speechSupported(), () => false);
   const threads = usePortResult(tanya.listThreads);
   useEffect(() => {
     let active = true;
     tanya.getSavePreference().then((value) => { if (active) setSaveChoice(value); });
     return () => { active = false; };
   }, [tanya]);
-  useEffect(() => () => { if (recording.current) provider.current.cancelRecording(); }, []);
-
-  async function stop() {
-    if (!recording.current) return;
-    recording.current = false;
-    const result = await tanya.stopRecording();
-    if (!result.ok) { setRecorder('error'); setError(result.error); return; }
-    if (result.value.size > TRANSCRIBE_MAX_BYTES) {
-      setRecorder('error');
-      setError({ category: 'payload_too_large', messageKey: 'error.payloadTooLarge', retryable: false });
-      return;
-    }
-    audio.current = result.value;
-    setRecorder('consent');
-  }
-  const stopCurrent = useRef(stop);
-  useEffect(() => { stopCurrent.current = stop; });
+  useEffect(() => () => { if (recording.current) provider.current.cancelListening(); }, []);
   useEffect(() => {
     if (recorder !== 'recording') return;
     const started = Date.now();
-    const timer = window.setInterval(() => {
-      const seconds = Math.min(30, Math.floor((Date.now() - started) / 1000));
-      setElapsed(seconds);
-      if (seconds === 30) void stopCurrent.current();
-    }, 250);
+    const timer = window.setInterval(() => setElapsed(Math.min(MAX_SECONDS, Math.floor((Date.now() - started) / 1000))), 250);
     return () => window.clearInterval(timer);
   }, [recorder]);
 
-  async function record() {
-    setBusy(true);
+  /** After consent: the browser listens, interim text fills the box, and the final text stays editable. */
+  async function listen() {
     setError(undefined);
-    const result = await tanya.startRecording();
-    setBusy(false);
-    if (!result.ok) { setRecorder('error'); setError(result.error); return; }
-    recording.current = true;
     setElapsed(0);
+    beforeVoice.current = draft;
+    sendId.current = null;
+    recording.current = true;
     setRecorder('recording');
+    const result = await tanya.listen(lang, setDraft);
+    if (!recording.current) return;   // cancelled
+    recording.current = false;
+    if (!result.ok) { setDraft(beforeVoice.current); setRecorder('error'); setError(result.error); return; }
+    setDraft(result.value);
+    setRecorder('transcript');
   }
   function cancelRecording() {
-    if (recording.current) tanya.cancelRecording();
+    if (recording.current) { tanya.cancelListening(); setDraft(beforeVoice.current); }
     recording.current = false;
-    audio.current = null;
     setRecorder('idle');
-  }
-  async function transcribe() {
-    if (!audio.current) return;
-    const blob = audio.current;
-    audio.current = null;
-    setRecorder('uploading');
-    setError(undefined);
-    const result = await tanya.transcribe(blob, true);
-    if (!result.ok) { setRecorder('error'); setError(result.error); return; }
-    sendId.current = null;
-    setDraft(result.value.transcript);
-    setRecorder('transcript');
   }
   async function savePref(value: 'save' | 'noSave') {
     setBusy(true);
@@ -247,11 +224,10 @@ export function TanyaScreen({ startHistory = false, embedBlocked = false, report
           }}><option value="en">English</option><option value="ms">Bahasa Melayu</option></select></label>
           <div className="db-actions">
             <button type="submit" className="db-primary" disabled={busy || !saveChoice || !draft.trim() || draft.length > 1000}>{t(sending ? 'sending' : 'send')}</button>
-            {recorder === 'recording' ? <><button type="button" onClick={stop}>{t('stopRecording')}</button><button type="button" onClick={cancelRecording}>{t('cancel')}</button></> :
-              <button type="button" disabled={busy || recorder === 'uploading' || recorder === 'consent'} onClick={record}>{t('record')}</button>}
+            {recorder === 'recording' ? <><button type="button" onClick={() => tanya.stopListening()}>{t('stopRecording')}</button><button type="button" onClick={cancelRecording}>{t('cancel')}</button></> :
+              canSpeak && <button type="button" disabled={busy || recorder === 'consent'} onClick={() => { setError(undefined); setRecorder('consent'); }}>{t('record')}</button>}
           </div>
-          {recorder === 'recording' && <p role="status">{t('recording')} · {elapsed} / 30 {t('seconds')} · 3 MB</p>}
-          {recorder === 'uploading' && <p role="status">{t('transcribing')}</p>}
+          {recorder === 'recording' && <p role="status">{t('recording')} · {elapsed} / {MAX_SECONDS} {t('seconds')}</p>}
         </form>
       </Panel>
       <div className="db-stack">{exchanges.map(({ question, answer }) => <div className="db-stack" key={answer.messageId}>
@@ -261,7 +237,7 @@ export function TanyaScreen({ startHistory = false, embedBlocked = false, report
     </div>}
     {recorder === 'consent' && <Sheet title={t('transcriptConsent')} close={cancelRecording}>
       <p>{t('voiceDisclosure')}</p><div className="db-actions"><button onClick={cancelRecording}>{t('cancel')}</button>
-      <button className="db-primary" onClick={transcribe}>{t('transcribe')}</button></div>
+      <button className="db-primary" onClick={listen}>{t('transcribe')}</button></div>
     </Sheet>}
     {clear && <Sheet title={t('clearHistory')} close={() => setClear(false)}><p>{t('clearHistoryConfirm')}</p>
       <div className="db-actions"><button onClick={() => setClear(false)} disabled={busy}>{t('cancel')}</button>

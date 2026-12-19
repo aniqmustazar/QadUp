@@ -16,8 +16,7 @@ export type TanyaAnswer =
   | { status: 'limitation'; messageId: string; reason: 'insufficient_evidence' | 'personal_ruling' | 'provider_unavailable' | 'invalid_output'; routes: ConsultationRouteRef[]; reportIssue: true };
 
 export interface TanyaAskInput { messageId: string; question: string; answerLanguage: Lang; appLanguage: Lang; threadId: string }
-export interface TranscribeResult { transcript: string; detectedLanguage: 'ms' | 'en' | 'mixed' }
-export type RecorderState = 'idle' | 'recording' | 'consent' | 'uploading' | 'transcript' | 'error';
+export type RecorderState = 'idle' | 'consent' | 'recording' | 'transcript' | 'error';
 export interface TanyaThreadSummary { threadId: string; title: string; lastActivityAt: string; saved: boolean }
 
 // ---- Routes (04 §5). Strict: unknown fields are rejected. ----
@@ -34,19 +33,12 @@ export const TanyaAnswerRequestSchema = z.strictObject({
 });
 export type TanyaAnswerRequest = z.infer<typeof TanyaAnswerRequestSchema>;
 
-// POST /api/tanya/transcribe (multipart): the non-file fields. Audio ≤ 3 MB is checked by the route.
-export const TranscribeFieldsSchema = z.strictObject({
-  consent: z.literal('true'),
-  durationSec: z.coerce.number().positive().max(30),
-});
-export const TRANSCRIBE_MAX_BYTES = 3 * 1024 * 1024;
-
-// ILMU structured output (04 §5). The model never supplies URLs or titles.
-export const IlmuAnswerSchema = z.object({
+// Model structured output (04 §5). The model never supplies URLs or titles.
+export const AiAnswerSchema = z.object({
   status: z.enum(['answered', 'insufficient_evidence', 'personal_ruling', 'out_of_scope']),
   answer: z.string().max(4000),
   claimSourceIds: z.array(z.object({ marker: z.number().int().min(1).max(20), sourceIds: z.array(z.string()).min(1).max(3) })).max(20),
   reason: z.string().max(500),
   videoIds: z.array(z.string()).max(3),
 });
-export type IlmuAnswer = z.infer<typeof IlmuAnswerSchema>;
+export type AiAnswer = z.infer<typeof AiAnswerSchema>;

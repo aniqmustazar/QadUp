@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import proposalFixture from '../../fixtures/ilmu/qada_parse.json';
-import { IlmuError } from '@/lib/server/ilmu';
+import proposalFixture from '../../fixtures/ai/qada_parse.json';
+import { AiError } from '@/lib/server/ai';
 import { parseQadaDescription, validateProposal } from '@/lib/server/qadaParse';
 
 const text = 'Dua minggu Isnin to Jumaat tak solat subuh, plus 4 isyak separately';
@@ -20,6 +20,6 @@ describe('parseQadaDescription', () => {
     expect(await parseQadaDescription(text, '2027-03-20', async () => '{"periods": "nope"}')).toEqual({ ok: false, category: 'provider_invalid_output' });
   });
   it('outage → provider_unavailable', async () => {
-    expect(await parseQadaDescription(text, '2027-03-20', async () => { throw new IlmuError('provider_unavailable'); })).toEqual({ ok: false, category: 'provider_unavailable' });
+    expect(await parseQadaDescription(text, '2027-03-20', async () => { throw new AiError('provider_unavailable'); })).toEqual({ ok: false, category: 'provider_unavailable' });
   });
 });
