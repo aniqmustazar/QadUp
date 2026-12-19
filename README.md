@@ -90,5 +90,5 @@ Religious content in `content/` is marked `verified`, `pending` or `withdrawn`. 
 
 Built for Conf Muslim '26.
 
-- **Aniq:** backend, logic, integration and deployment
-- **Ainin:** Daybreak UI, copy and design
+- **Aniq:** 
+- **Ainin:** 
