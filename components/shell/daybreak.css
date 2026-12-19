@@ -1,0 +1,149 @@
+.daybreak {
+  --ink: #1c1c1c;
+  --berry: #69355e;
+  --muted: #554e57;
+  --paper: #fafaff;
+  --glass: linear-gradient(135deg, #ffffffb8, #fafaff69);
+  --rim: inset 0 1px 1px #fffffff5, 0 12px 34px -16px #56476366;
+  min-height: 100svh;
+  color: var(--ink);
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(ellipse at 100% 15%, #e4d7f6, transparent 54%),
+    radial-gradient(ellipse at 6% 68%, #f4cfd9, transparent 57%),
+    linear-gradient(137deg, #fafaff, #ecebe4, #daddd8, #eef0f2);
+  background-attachment: fixed;
+}
+.daybreak .db-frame { max-width: 620px; margin: auto; padding: 8px 16px calc(105px + env(safe-area-inset-bottom)); }
+.daybreak .db-header { position: relative; min-height: 67px; margin-bottom: 10px; }
+.daybreak .db-brand { width: 125px; height: auto; }
+.daybreak main { display: grid; gap: 16px; }
+.daybreak main:focus { outline: none; }
+.daybreak :is(h1, h2) { font-family: Georgia, serif; font-weight: 400; line-height: 1.1; letter-spacing: -.035em; }
+.daybreak h1 { font-size: clamp(2rem, 5vw, 2.625rem); }
+.daybreak h2 { font-size: 1.69rem; }
+.daybreak h3 { font-weight: 650; }
+.daybreak :is(p, small) { color: var(--muted); }
+.daybreak small { font-size: .8125rem; }
+.daybreak .db-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.daybreak .db-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.daybreak :is(.db-stack, .db-grid, .db-panel, dialog, form, fieldset) { display: grid; gap: 14px; min-width: 0; }
+.daybreak dialog:not([open]) { display: none; }
+.daybreak :is(.db-panel, .db-nav, button, dialog, .db-tag) {
+  background: var(--glass);
+  border: 1px solid #ffffffc0;
+  box-shadow: var(--rim);
+  backdrop-filter: blur(25px) saturate(135%);
+}
+.daybreak .db-panel { border-radius: 30px; padding: clamp(17px, 3vw, 25px); align-content: start; }
+.daybreak button { min-height: 44px; border-radius: 999px; padding: 8px 15px; font-size: .9375rem; font-weight: 650; cursor: pointer; line-height: 1.25; }
+.daybreak button:disabled { opacity: .55; cursor: default; }
+.daybreak :is(.db-primary, .db-nav .db-plus) { background: linear-gradient(155deg, #59475d, #23142f); color: var(--paper); }
+.daybreak .db-round { width: 44px; padding: 0; flex: 0 0 44px; }
+.daybreak .db-home-icon { width: 22px; height: 22px; }
+.daybreak .db-tag { display: inline-flex; align-items: center; justify-self: start; min-height: 32px; border-radius: 99px; color: var(--berry); padding: 3px 11px; font-weight: 650; font-size: .875rem; }
+.daybreak :is(a, summary) { color: var(--berry); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+.daybreak :focus-visible { outline: 3px solid #813665; outline-offset: 3px; }
+.daybreak .db-nav {
+  position: fixed; z-index: 2; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: grid; grid-template-columns: 1fr 1fr 54px 1fr 1fr; gap: 3px; align-items: center;
+  width: min(450px, calc(100% - 22px)); border-radius: 40px; padding: 6px; background-color: #fafaffc7;
+}
+.daybreak .db-nav :is(button, a) { display: grid; place-content: center; justify-items: center; gap: 4px; padding: 6px 2px; background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; font-size: .75rem; }
+.daybreak .db-nav a { min-height: 44px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 650; line-height: 1.25; }
+.daybreak .db-settings-link { display: grid; place-items: center; min-height: 44px; border: 1px solid #ffffffc0; border-radius: 50%; background: var(--glass); box-shadow: var(--rim); color: var(--ink); }
+.daybreak .db-nav [aria-current="page"] { color: var(--berry); background: linear-gradient(125deg, #ffffffba, #f1c9dec4); }
+.daybreak .db-nav .db-plus { height: 54px; border-color: #ffffffbb; box-shadow: var(--rim); }
+.daybreak .db-hero { position: relative; min-height: 320px; isolation: isolate; background: #ead5de url('/daybreak/valley.svg') center/cover; align-content: start; }
+.daybreak .db-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(ellipse at 16% 25%, #fff7edeb, transparent 77%); }
+.daybreak .db-hero h2 { font-size: clamp(2.2rem, 6vw, 3.25rem); }
+.daybreak .db-hero button { align-self: end; width: 100%; }
+.daybreak .db-hero { grid-template-rows: auto auto 1fr auto; }
+.daybreak .db-orb { margin-inline: auto; width: min(64%, 185px); aspect-ratio: 1; background: url('/daybreak/bloom.svg') center/contain no-repeat; }
+.daybreak .db-voice { background: url('/daybreak/silk.svg') center/contain no-repeat; }
+.daybreak .db-item { border-top: 1px solid #69355e28; padding-block: 6px; overflow-wrap: anywhere; }
+.daybreak .db-meter { width: 100%; height: 13px; accent-color: #934b7b; }
+.daybreak .db-metric { color: var(--ink); font-size: 1.9rem; font-weight: 650; }
+.daybreak .db-dial { display:grid; place-items:center; width:76px; height:76px; flex:none; border: 6px solid #934b7b; border-radius:100%; color:var(--ink); background:#fff8; font-size:1.12rem; font-weight:700; }
+.daybreak .db-notice { display: grid; justify-items: start; gap: 8px; padding: 12px; border-radius: 17px; background: #fff0df; color: #653925; }
+.daybreak .db-notice p { color: inherit; }
+.daybreak .db-banner { justify-self: start; font-size: .75rem; font-weight: 700; color: var(--berry); margin-block: 0 13px; }
+.daybreak :is(input:not([type=checkbox]), select, textarea) { min-height: 44px; min-width: 0; width: 100%; padding: 8px 11px; border: 1px solid #6c53545c; border-radius: 17px; background: #ffffffe0; }
+.daybreak input[type=checkbox] { accent-color: var(--berry); margin-inline-end: .4rem; }
+.daybreak textarea { resize: vertical; }
+.daybreak label { min-width: 0; }
+.daybreak label.db-stack { gap: 4px; }
+.daybreak dialog { margin: auto; position: fixed; inset: 0; width: min(440px, calc(100% - 32px)); max-height: 86dvh; overflow: auto; border-radius: 30px; padding: 20px; background-color: #fafaffeb; color: var(--ink); }
+.daybreak dialog::backdrop { background: #23142f64; backdrop-filter: blur(8px); }
+.daybreak [lang=ar] { font: 1.75rem/1.8 "Geeza Pro", serif; }
+.daybreak .db-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 820px) {
+  .daybreak .db-frame { max-width: 1110px; padding: 16px 20px 50px; }
+  .daybreak .db-grid { grid-template-columns: 1.12fr 1fr; gap: 22px; align-items: start; }
+  .daybreak .db-nav { position: absolute; top: 3px; bottom: auto; width: 420px; }
+  .daybreak .db-hero { min-height: 405px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .daybreak button { transition: scale 180ms ease, background-color 250ms ease; }
+  .daybreak button:enabled:active { scale: .97; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .daybreak :is(.db-panel:not(.db-hero), .db-nav, dialog, .db-tag) { background: var(--paper); backdrop-filter: none; }
+}
+.daybreak .db-swipe-deck {
+  display: grid; gap: 8px; width: min(100%, 660px); margin-inline: auto;
+  min-block-size: calc(100svh - 218px); align-content: start;
+}
+.daybreak .db-swipe-summary { flex-wrap: wrap; }
+.daybreak .db-swipe-summary small { display: block; }
+.daybreak .db-swipe-stack { position: relative; isolation: isolate; margin: 13px 9px 18px; }
+.daybreak .db-swipe-stack::before, .daybreak .db-swipe-stack::after {
+  content: ''; position: absolute; z-index: -1; inset: 8px 8px -10px;
+  border-radius: 30px; border: 1px solid #ffffffcb; background: #fff7fb; transform: rotate(2deg);
+  box-shadow: var(--rim);
+}
+.daybreak .db-swipe-stack::after { transform: rotate(-2deg); background: #f0e0f4; z-index: -2; }
+.daybreak .db-swipe-card {
+  position: relative; align-content: center; justify-items: center; text-align: center;
+  min-block-size: clamp(260px, 50svh, 640px); touch-action: pan-y pinch-zoom; cursor: grab;
+  background: radial-gradient(ellipse at 50% 27%, #ffd2e7b5, transparent 76%), linear-gradient(150deg, #fffafd, #f0e4f4);
+}
+.daybreak .db-swipe-card[data-dragging='true'] { cursor: grabbing; user-select: none; }
+.daybreak .db-swipe-content { display: grid; justify-items: center; gap: 10px; }
+.daybreak .db-swipe-content .db-orb { width: clamp(125px, 25svh, 230px); max-width: 100%; }
+.daybreak .db-swipe-content h2 { font-size: clamp(1.85rem, 5vw, 2.85rem); max-width: 18ch; text-wrap: balance; }
+.daybreak .db-swipe-stamp {
+  position: absolute; top: 16px; z-index: 1; padding: 4px 10px; border-radius: 10px;
+  border: 2px solid currentColor; background: #fff9; font-weight: 750; text-transform: uppercase;
+}
+.daybreak .db-swipe-card[data-direction='add'] .db-swipe-stamp { left: 16px; color: #245c47; }
+.daybreak .db-swipe-card[data-direction='skip'] .db-swipe-stamp { right: 16px; color: #8a3958; }
+.daybreak .db-swipe-help { text-align: center; font-size: .8125rem; }
+.daybreak .db-swipe-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.daybreak .db-swipe-actions button { min-height: 52px; }
+.daybreak .db-swipe-actions [aria-disabled='true'] { opacity: .55; cursor: default; }
+.daybreak:has(.db-swipe-stack) { overflow-x: clip; }
+@media (max-width: 819px) {
+  .daybreak .db-swipe-card { min-block-size: clamp(245px, calc(100svh - 450px), 650px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .daybreak .db-swipe-card {
+    transform: translateX(var(--swipe-offset)) rotate(var(--swipe-angle));
+    transition: transform 220ms cubic-bezier(.2,.8,.35,1);
+  }
+  .daybreak .db-swipe-card[data-dragging='true'] { transition: none; }
+  .daybreak .db-swipe-content { animation: db-card-in 230ms ease-out; }
+  @keyframes db-card-in {
+    from { opacity: 0; transform: translateY(10px) scale(.98); }
+  }
+}
+.daybreak .db-inline-marker { display: inline-grid; place-items: center; min-width: 44px; margin-inline: 3px; color: var(--berry); padding: 0; }
+.daybreak .db-question-bubble { justify-self: end; padding: 14px 16px; border-radius: 23px 23px 5px 23px; background: #302738; color: #fff; }
+.daybreak .db-meter { appearance: none; border-radius: 99px; overflow: hidden; background: #fbf7fa; }
+.daybreak .db-meter::-webkit-progress-bar { border-radius: inherit; background: #fbf7fa; }
+.daybreak .db-meter::-webkit-progress-value { border-radius: inherit; background: linear-gradient(90deg, #69355e, #a0608d); }
+.daybreak .db-meter::-moz-progress-bar { border-radius: inherit; background: linear-gradient(90deg, #69355e, #a0608d); }
+.daybreak .db-dial {
+  border: 0;
+  background: radial-gradient(circle, #fafaff 58%, transparent 60%),
+    conic-gradient(#934b7b calc(var(--completion, 0) * 1%), #fafaff 0);
+}
