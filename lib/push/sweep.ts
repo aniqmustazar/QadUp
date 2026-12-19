@@ -1,4 +1,4 @@
-// sweepReminderData (04 §7, 03 §9, Q-17), called daily by app/api/push/sweep. Moved from functions/src/sweep.ts.
+// sweepReminderData (04 §7, 03 §9, Q-17), called daily by app/api/push/sweep.
 // Deletes occurrences 7 days past expiresAt, expired subscriptions after 30 days,
 // rate buckets past expiresAt. Repeatable; the TTL policy may already have removed some of these.
 import type { Firestore, Query } from 'firebase-admin/firestore';

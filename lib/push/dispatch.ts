@@ -1,5 +1,5 @@
 // dispatchDueReminders core (04 §7, 06 §5, REM-04), called by app/api/push/dispatch every minute.
-// Moved from functions/src/dispatch.ts. Firestore and the push sender are injected for emulator tests.
+// Firestore and the push sender are injected for emulator tests.
 // Values are written as Date (Firestore stores Timestamps), so this file needs no firebase-admin value import.
 import type { DocumentReference, Firestore, QueryDocumentSnapshot, WriteBatch } from 'firebase-admin/firestore';
 import { localDate, localTime } from '../clock';
