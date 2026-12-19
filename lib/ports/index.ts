@@ -7,6 +7,7 @@ import type {
 import type { ReminderState, ScheduleSlot } from '@/lib/contracts/schedule';
 import type { TanyaAnswer, TanyaAskInput, TanyaSavePreference, TanyaThreadSummary, TranscribeResult } from '@/lib/contracts/tanya';
 import type { SunnahDayView, SunnahFilters } from '@/lib/contracts/sunnah';
+import type { HistoryResult, Routine } from '@/lib/contracts/journey';
 
 export interface QadaPort {
   loadToday(): Promise<Result<TodayState>>;
@@ -44,6 +45,8 @@ export interface TanyaPort {
   openThread(threadId: string): Promise<Result<unknown>>;   // messages per 03 §3.3
   deleteThread(threadId: string): Promise<Result<void>>;
   clearTanyaHistory(): Promise<Result<void>>;
+  journeyHistory(turns: { role: 'user' | 'assistant'; text: string }[], lang: Lang): Promise<Result<HistoryResult>>;   // My Journey: never saved
+  journeyRoutine(input: { image?: string; text?: string }, lang: Lang): Promise<Result<Routine>>;
 }
 
 export interface SunnahPort {

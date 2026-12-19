@@ -69,11 +69,19 @@ describe('answerTanya', () => {
     expect(out).toMatchObject({ ok: true, value: { status: 'limitation', reason: 'personal_ruling', routes: [{ routeId: 'route-test-mufti-wp' }] } });
   });
 
-  it('no retrieval match → insufficient_evidence without calling ILMU', async () => {
-    const chat = vi.fn<ChatFn>();
+  it('no retrieval match → one general AI answer, labelled, with routes (no source-backed call)', async () => {
+    const chat = vi.fn<ChatFn>(async (_m, format) => { expect(format.name).toBe('tanya_general'); return '{"answer":"Jawapan umum."}'; });
     const out = await answerTanya(req('Completely unrelated words'), catalog, chat);
-    expect(chat).not.toHaveBeenCalled();
-    expect(out).toMatchObject({ ok: true, value: { status: 'limitation', reason: 'insufficient_evidence' } });
+    expect(chat).toHaveBeenCalledTimes(1);
+    expect(out).toMatchObject({ ok: true, value: { status: 'general', label: 'AI-general', text: 'Jawapan umum.' } });
+  });
+
+  it('model says insufficient_evidence → general answer; if that fails too → the old limitation', async () => {
+    const insufficient = JSON.stringify({ status: 'insufficient_evidence', answer: '', claimSourceIds: [], reason: '', videoIds: [] });
+    const ok = await answerTanya(req('nisab zakat'), catalog, vi.fn<ChatFn>().mockResolvedValueOnce(insufficient).mockResolvedValueOnce('{"answer":"Umum."}'));
+    expect(ok).toMatchObject({ ok: true, value: { status: 'general', text: 'Umum.' } });
+    const down = await answerTanya(req('Completely unrelated words'), catalog, async () => { throw new IlmuError('provider_unavailable'); });
+    expect(down).toMatchObject({ ok: true, value: { status: 'limitation', reason: 'insufficient_evidence' } });
   });
 
   it('ILMU rate limit → rate_limited error for the route', async () => {

@@ -1,7 +1,8 @@
 // Client fetch helpers for the Tanya and assisted-entry routes (04 §5). Real failures return real ErrorCategory
 // results; there is no fixture fallback on this path (guide §1.6).
-import type { AppError, ErrorCategory, Result } from '@/lib/contracts/common';
+import type { AppError, ErrorCategory, Lang, Result } from '@/lib/contracts/common';
 import type { ParseProposal } from '@/lib/contracts/qada';
+import type { HistoryResult, Routine } from '@/lib/contracts/journey';
 import type { TanyaAnswer, TanyaAnswerRequest, TranscribeResult } from '@/lib/contracts/tanya';
 
 const RETRYABLE: ReadonlySet<ErrorCategory> = new Set(['rate_limited', 'stale_revision', 'provider_timeout', 'provider_unavailable', 'provider_invalid_output', 'internal', 'local_write_failed']);
@@ -41,4 +42,14 @@ export async function postTranscribe(audio: Blob, durationSec: number): Promise<
   form.set('consent', 'true');
   form.set('durationSec', String(durationSec));
   return call('/api/tanya/transcribe', { method: 'POST', body: form }, (b) => b as TranscribeResult);
+}
+
+/** POST /api/tanya/journey, step "history". Never saves. */
+export async function journeyHistory(turns: { role: 'user' | 'assistant'; text: string }[], lang: Lang): Promise<Result<HistoryResult>> {
+  return call('/api/tanya/journey', json({ step: 'history', lang, turns }), (b) => (b as { history: HistoryResult }).history);
+}
+
+/** POST /api/tanya/journey, step "routine": a redacted, re-encoded image data URL or typed busy times. Never saves. */
+export async function journeyRoutine(input: { image?: string; text?: string }, lang: Lang): Promise<Result<Routine>> {
+  return call('/api/tanya/journey', json({ step: 'routine', lang, ...input }), (b) => (b as { routine: Routine }).routine);
 }

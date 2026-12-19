@@ -1,0 +1,19 @@
+{
+  "content": {
+    "periodLabel": "Tingkatan 1–3",
+    "period": {
+      "years": 3,
+      "months": null,
+      "weeks": null
+    },
+    "missedPerWeek": {
+      "subuh": 3,
+      "zohor": null,
+      "asar": null,
+      "maghrib": null,
+      "isyak": 3
+    },
+    "needsConfirmation": true,
+    "questions": []
+  }
+}

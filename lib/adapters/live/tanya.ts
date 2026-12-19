@@ -7,7 +7,7 @@ import * as chatRepo from '@/lib/db/chatRepo';
 import * as prefsRepo from '@/lib/db/prefsRepo';
 import type { TanyaMessageRecord, TanyaThreadRecord } from '@/lib/db/schema';
 import type { TanyaPort } from '@/lib/ports';
-import { appError, postTanyaAnswer, postTranscribe } from '@/lib/tanya/api';
+import { appError, journeyHistory, journeyRoutine, postTanyaAnswer, postTranscribe } from '@/lib/tanya/api';
 import { cancelRecording, durationOf, startRecording, stopRecording } from '@/lib/tanya/recorder';
 
 type Thread = { thread: TanyaThreadRecord; messages: TanyaMessageRecord[] };
@@ -69,7 +69,7 @@ function citationSnapshots(answer: TanyaAnswer): TanyaMessageRecord['citations']
 const pickSnapshot = ({ title, publisher, excerpt, url, language, publishedAt }: SourceRef) => ({ title, publisher, excerpt, url, language, publishedAt });
 
 function assistantText(answer: TanyaAnswer): string {
-  return answer.status === 'answered' ? answer.text : answer.status === 'faq' ? answer.faq.answer : '';
+  return answer.status === 'answered' || answer.status === 'general' ? answer.text : answer.status === 'faq' ? answer.faq.answer : '';
 }
 
 async function store(mode: 'saved' | 'memory', thread: TanyaThreadRecord, messages: TanyaMessageRecord[]) {
@@ -81,6 +81,8 @@ async function store(mode: 'saved' | 'memory', thread: TanyaThreadRecord, messag
 
 export const tanyaPort: TanyaPort = {
   getSavePreference: readSavePreference,
+  journeyHistory,
+  journeyRoutine,
 
   async setTanyaSavePreference(p) {
     tabSavePref = p;   // applies to new threads; existing threads keep their mode
@@ -120,7 +122,7 @@ export const tanyaPort: TanyaPort = {
       requestId: input.messageId, question: input.question, context: contextOf(existing, input.messageId),
       answerLanguage: input.answerLanguage, appLanguage: input.appLanguage, catalogVersion: manifest.catalogVersion,
     });
-    const status = !result.ok ? 'failed' : result.value.status === 'answered' ? 'answered' : 'fallback';
+    const status = !result.ok ? 'failed' : ['answered', 'general'].includes(result.value.status) ? 'answered' : 'fallback';
     const messages: TanyaMessageRecord[] = [{ ...user, status }];
     if (result.ok) {
       messages.push({

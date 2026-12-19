@@ -5,6 +5,7 @@ import type { AppError, Lang } from '@/lib/contracts/common';
 import { TRANSCRIBE_MAX_BYTES, type Citation, type RecorderState, type TanyaAnswer, type TanyaSavePreference } from '@/lib/contracts/tanya';
 import { useTanya } from '@/lib/ports/context';
 import { Panel, PortError, Sheet, useDaybreak, usePortResult } from '@/components/ui/Daybreak';
+import { JourneyFlow } from './JourneyFlow';
 
 type Exchange = { question: string; answer: TanyaAnswer };
 type ThreadMessage = { role: 'user' | 'assistant'; text: string; answer?: TanyaAnswer };
@@ -25,6 +26,9 @@ function AnswerCard({ answer, embedBlocked }: { answer: TanyaAnswer; embedBlocke
   const start = useRef(0);
   if (answer.status === 'limitation') return <Panel><h2>{t('limitation')}</h2><p>{t(answer.reason)}</p>
     {answer.routes.map((route) => <a key={route.routeId} href={route.url}>{route.name}</a>)}</Panel>;
+  if (answer.status === 'general') return <Panel><span className="db-tag">{t('aiGeneral')}</span>
+    <p className="db-message">{answer.text}</p><p><small>{t('aiGeneralNote')}</small></p>
+    {answer.routes.map((route) => <a key={route.routeId} href={route.url} target="_blank" rel="noreferrer">{route.name}</a>)}</Panel>;
 
   const citations = answer.status === 'faq' ? answer.faq.citations : answer.citations;
   const text = answer.status === 'faq' ? answer.faq.answer : answer.text;
@@ -81,6 +85,7 @@ export function TanyaScreen({ startHistory = false, embedBlocked = false, report
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [retrySend, setRetrySend] = useState(false);
+  const [journey, setJourney] = useState(false);
   const thread = useRef<string>(null);
   const sendId = useRef<string>(null);
   const audio = useRef<Blob>(null);
@@ -215,7 +220,7 @@ export function TanyaScreen({ startHistory = false, embedBlocked = false, report
       <button disabled={busy} aria-pressed={history} onClick={() => setHistory(!history)}>{t('chatHistory')}</button>
     </div></div>
     {error && <PortError error={error} retry={retrySend && !history ? send : undefined} />}
-    {history ? <Panel><h2>{t('chatHistory')}</h2>
+    {journey && !history ? <JourneyFlow close={() => setJourney(false)} /> : history ? <Panel><h2>{t('chatHistory')}</h2>
       {!threads.result && <p role="status">{t('loading')}</p>}
       {threads.result?.ok ? threads.result.value.length ? <>
         {threads.result.value.map((item) => <div className="db-row db-item" key={item.threadId}>
@@ -224,7 +229,9 @@ export function TanyaScreen({ startHistory = false, embedBlocked = false, report
         <button onClick={() => setClear(true)}>{t('clearHistory')}</button>
       </> : <p>{t('historyEmpty')}</p> : threads.result && <PortError error={threads.result.error} retry={threads.retry} />}
     </Panel> : <div className="db-grid">
-      <Panel><div aria-hidden="true" className="db-orb db-voice" /><h2>{t('askTitle')}</h2><p>{t('tanyaDisclosure')}</p>
+      <Panel><div aria-hidden="true" className="db-orb db-voice" /><h2>{t('askTitle')}</h2>
+        <button className="db-method" onClick={() => setJourney(true)}><strong>{t('journeyStart')}</strong><small>{t('journeyStartHint')}</small></button>
+        <p>{t('tanyaDisclosure')}</p>
         {(saveChoice === null || choose) ? <div className="db-stack"><h3>{t('saveChoice')}</h3><p>{t('profileDisclosure')}</p>
           <div className="db-actions"><button disabled={busy} onClick={() => savePref('save')}>{t('saveDevice')}</button>
             <button disabled={busy} onClick={() => savePref('noSave')}>{t('noSave')}</button></div>

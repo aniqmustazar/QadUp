@@ -203,6 +203,10 @@ export function createFixturePorts(scenario: string, preferred: Lang, latency: n
       pause: (value) => act(() => { pausedUntil = value; if (push === 'active' || push === 'paused') push = value ? 'paused' : 'active'; return ok(reminder()); }),
     },
     tanya: {
+      journeyHistory: (turns) => act(() => ok(turns.length < 2
+        ? { periodLabel: 'Tingkatan 1–3', period: { years: 3, months: null, weeks: null }, approximateWeeks: 156, missedPerWeek: { subuh: null, zohor: null, asar: null, maghrib: null, isyak: null }, needsConfirmation: true, questions: [lang === 'en' ? 'In a week, roughly how many times did you miss each prayer?' : 'Dalam seminggu, lebih kurang berapa kali untuk setiap solat?'] }
+        : { periodLabel: 'Tingkatan 1–3', period: { years: 3, months: null, weeks: null }, approximateWeeks: 156, missedPerWeek: { subuh: 3, zohor: null, asar: null, maghrib: null, isyak: 3 }, needsConfirmation: true, questions: [] })),
+      journeyRoutine: () => act(() => ok({ busy: [{ weekday: 1, start: '12:00', end: '14:00' }, { weekday: 2, start: '08:00', end: '10:00' }], unclearCells: [] })),
       getSavePreference: async () => save,
       setTanyaSavePreference: (value) => act(() => { save = value; return ok(undefined); }),
       startRecording: () => act(() => scenario === 'mic-denied' ? fail('unauthorized', false) : ok(undefined)),
