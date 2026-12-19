@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "qadup-staging",
+    "staging": "qadup-staging",
+    "prod": "qadup-prod"
+  }
+}
