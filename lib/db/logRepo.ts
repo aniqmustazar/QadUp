@@ -1,4 +1,4 @@
-// QAD-08: completion log keyed by completionId (ADR-04). Entries are never hard-deleted here.
+// QAD-08: completion log keyed by completionId (ADR-04). Entries are never hard-deleted here (plan delete clears them in planRepo).
 import { PRAYERS, type LogCompletionInput, type PrayerType, type QadaLogEntry } from '@/lib/contracts/qada';
 import { localDate } from '@/lib/clock';
 import { openQadUpDb } from './open';
@@ -61,4 +61,13 @@ export async function lastActivePrayer(): Promise<PrayerType | null> {
 export async function list(): Promise<QadaLogEntry[]> {
   const all = await (await openQadUpDb()).getAll('qadaLog');
   return all.sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+}
+
+/** Plan restart: every active entry becomes undone (kept in history, like a single undo). */
+export async function undoAll(now: Date): Promise<void> {
+  const tx = (await openQadUpDb()).transaction('qadaLog', 'readwrite');
+  for await (const cur of tx.store.iterate()) {
+    if (cur.value.state === 'active') await cur.update({ ...cur.value, state: 'undone', undoneAt: now.toISOString() });
+  }
+  await tx.done;
 }

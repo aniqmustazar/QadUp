@@ -67,7 +67,8 @@ export interface QadaPlanSummary {
 export interface LogCompletionInput { completionId: string; prayer: PrayerType; source: 'guide' | 'logPrayer' | 'reminder' | 'makeOneUpNow' }
 export interface QadaLogEntry extends LogCompletionInput { localDate: string; recordedAt: string; state: 'active' | 'undone' }
 
-export type TodayState =
+export type TodayState = (
   | { kind: 'setup' }
   | { kind: 'active'; next: NextPrayer; reminder: NextReminder | null; plan: QadaPlanSummary }
-  | { kind: 'targetReached'; plan: QadaPlanSummary; unknownPrayers: PrayerType[] };
+  | { kind: 'targetReached'; plan: QadaPlanSummary; unknownPrayers: PrayerType[] }
+) & { currentPrayer?: PrayerType };   // time-of-day prayer for the guide link; set by loadToday

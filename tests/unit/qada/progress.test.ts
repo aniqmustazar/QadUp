@@ -10,7 +10,7 @@ vi.mock('@/lib/schedule', () => ({
     : { suspended: true, slotId: slot.slotId, reason: 'coverage_unavailable' },
   nextReminder: () => null,
 }));
-const { ALL_UNKNOWN, forecast, nextPrayer, remaining, todayState } = await import('@/lib/qada/progress');
+const { ALL_UNKNOWN, currentPrayer, forecast, nextPrayer, remaining, todayState } = await import('@/lib/qada/progress');
 
 const c = (value: number): PrayerTarget => ({ status: 'confirmed', value, basis: 'count_entered' });
 const counts = (o: Partial<Record<PrayerType, number>> = {}) => ({ subuh: 0, zohor: 0, asar: 0, maghrib: 0, isyak: 0, ...o });
@@ -64,5 +64,20 @@ describe('progress (QAD-05, QAD-06, NAV-01)', () => {
     expect(todayState(plan(), counts(), null, null, morning)).toMatchObject({ kind: 'active', next: { prayer: 'subuh' } });
     expect(todayState(plan(), counts({ subuh: 10, isyak: 4 }), 'isyak', null, morning))
       .toMatchObject({ kind: 'targetReached', unknownPrayers: ['zohor', 'asar', 'maghrib'] });
+  });
+});
+
+describe('currentPrayer (Today guide link)', () => {
+  const at = (kl: string) => new Date(`2027-03-02T${kl}:00+08:00`);
+  it('uses clock times without a timetable', () => {
+    expect(currentPrayer(null, at('03:00'))).toBe('isyak');
+    expect(currentPrayer(null, at('06:00'))).toBe('subuh');
+    expect(currentPrayer(null, at('09:00'))).toBe('zohor');
+    expect(currentPrayer(null, at('17:00'))).toBe('asar');
+    expect(currentPrayer(null, at('21:00'))).toBe('isyak');
+  });
+  it('prefers the timetable day when there is one', () => {
+    const day = { imsak: '05:40', subuh: '05:50', syuruk: '07:00', zohor: '13:10', asar: '16:20', maghrib: '19:15', isyak: '19:30' };
+    expect(currentPrayer({ days: { '2027-03-02': day } } as never, at('19:40'))).toBe('isyak');
   });
 });

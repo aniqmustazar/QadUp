@@ -10,7 +10,7 @@ import type { QadaPlanRecord } from '@/lib/db/schema';
 import * as planRepo from '@/lib/db/planRepo';
 import * as logRepo from '@/lib/db/logRepo';
 import { estimate } from '@/lib/qada/estimate';
-import { nextPrayer, planSummary, targetReached, todayState } from '@/lib/qada/progress';
+import { currentPrayer, nextPrayer, planSummary, targetReached, todayState } from '@/lib/qada/progress';
 import { parseDescription } from '@/lib/tanya/api';
 import { syncPushSettings } from '@/lib/push/register';
 import { getPushRecord } from '@/lib/db/pushRepo';
@@ -63,7 +63,8 @@ export const qadaPort: QadaPort = {
     try {
       const now = systemClock.now();
       const [plan, counts, last] = await Promise.all([planRepo.get(), logRepo.activeCounts(), logRepo.lastActivePrayer()]);
-      return ok(todayState(plan, counts, last, await readTimetable(plan), now));
+      const timetable = await readTimetable(plan);
+      return ok({ ...todayState(plan, counts, last, timetable, now), currentPrayer: currentPrayer(timetable, now) });
     } catch (e) {
       return localError(e);
     }
@@ -132,6 +133,26 @@ export const qadaPort: QadaPort = {
       if (!plan) return ok(prayer ? { prayer } : { chooseRequired: true }); // no plan: nothing to store
       const [counts, last] = await Promise.all([logRepo.activeCounts(), logRepo.lastActivePrayer()]);
       return ok(nextPrayer(plan.targets, counts, last, plan.schedule.nextOverride));
+    } catch (e) {
+      return localError(e);
+    }
+  },
+
+  async restartPlan() {
+    try {
+      await logRepo.undoAll(systemClock.now());
+      await syncTargetReached();
+      return ok(undefined);
+    } catch (e) {
+      return localError(e);
+    }
+  },
+
+  async deletePlan() {
+    try {
+      await planRepo.remove();
+      await syncPushSettings({ remindersActive: false }).catch(() => {}); // deleted locally; a failed sync shows on Reminders
+      return ok(undefined);
     } catch (e) {
       return localError(e);
     }

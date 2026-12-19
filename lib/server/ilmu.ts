@@ -35,7 +35,7 @@ function live(): OpenAI {
   return client;
 }
 
-function classify(e: unknown): IlmuError {
+export function classify(e: unknown): IlmuError {
   if (e instanceof IlmuError) return e;
   if (e instanceof RateLimitError) return new IlmuError('rate_limited');
   if (e instanceof APIUserAbortError || e instanceof APIConnectionTimeoutError || (e as Error)?.name === 'AbortError' || (e as Error)?.name === 'TimeoutError') {

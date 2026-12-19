@@ -21,3 +21,17 @@ describe('logRepo (QAD-08, AT-05)', () => {
     expect((await logRepo.list())[0]).toMatchObject({ state: 'undone', localDate: '2027-03-02' });
   });
 });
+
+describe('plan restart and delete', () => {
+  it('undoAll zeroes progress but keeps history; remove clears plan and logs', async () => {
+    const planRepo = await import('@/lib/db/planRepo');
+    await logRepo.add({ ...input, completionId: crypto.randomUUID(), prayer: 'asar' }, now);
+    await planRepo.confirm({ draftId: 'd', baseRevision: null, entries: [] }, {} as never, now);
+    await logRepo.undoAll(now);
+    expect(Object.values(await logRepo.activeCounts()).every((n) => n === 0)).toBe(true);
+    expect((await logRepo.list()).length).toBeGreaterThan(0);
+    await planRepo.remove();
+    expect(await planRepo.get()).toBeUndefined();
+    expect(await logRepo.list()).toEqual([]);
+  });
+});

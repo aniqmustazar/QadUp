@@ -7,7 +7,7 @@ import speakers from '@/content/catalog/v1/speakers.json';
 import videos from '@/content/catalog/v1/videos.json';
 import { TanyaAnswerRequestSchema } from '@/lib/contracts/tanya';
 import { errorResponse, guardJson } from '@/lib/server/guard';
-import { ilmuChat } from '@/lib/server/ilmu';
+import { aiChat } from '@/lib/server/ai';
 import type { Catalog } from '@/lib/server/resolver';
 import { answerTanya } from '@/lib/server/tanyaAnswer';
 
@@ -21,7 +21,7 @@ export async function POST(req: Request): Promise<Response> {
   const guard = await guardJson(req, { route: 'tanya.answer', maxBytes: 32 * 1024, rate: { limit: 20, windowSec: 60 }, schema: TanyaAnswerRequestSchema });
   if (!guard.ok) return guard.response;
   try {
-    const outcome = await answerTanya(guard.body, catalog, ilmuChat);
+    const outcome = await answerTanya(guard.body, catalog, aiChat);
     return outcome.ok ? Response.json(outcome.value) : errorResponse(outcome.category, { retryAfterSec: 60 });
   } catch {
     return errorResponse('internal');

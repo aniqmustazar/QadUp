@@ -2,7 +2,9 @@
 
 import { useState, type CSSProperties } from 'react';
 import { PRAYERS, type PrayerType, type QadaPlanSummary } from '@/lib/contracts/qada';
+import { currentPrayer } from '@/lib/qada/progress';
 import { useQada, useSunnah } from '@/lib/ports/context';
+import { SuggestionCard } from '@/components/qada/SuggestionCard';
 import { CompletionSheet } from '@/components/qada/CompletionSheet';
 import { Panel, PortError, prayerNames, rakaat, useDaybreak, usePortResult } from '@/components/ui/Daybreak';
 
@@ -42,7 +44,6 @@ export function TodayScreen({ openGuide, dateLabel, arrival, reminderPreview = t
   const { result, retry } = usePortResult(qada.loadToday);
   const day = usePortResult(sunnah.loadDay).result;
   const [logging, setLogging] = useState(false);
-  const [pick, setPick] = useState(false);
   const state = result?.ok ? result.value : undefined;
   const prayer = state?.kind === 'active' && 'prayer' in state.next ? state.next.prayer : undefined;
   const reminder = state?.kind === 'active' ? state.reminder : null;
@@ -52,7 +53,7 @@ export function TodayScreen({ openGuide, dateLabel, arrival, reminderPreview = t
   } as const;
 
   return <>
-    <div className="db-row"><div><p>{dateLabel}</p><h1>{t('today')}</h1></div><button onClick={() => setLogging(true)}>＋ {t('logPrayer')}</button></div>
+    <div><p>{dateLabel}</p><h1>{t('today')}</h1></div>
     {arrival && <div className="db-notice" role="status">{t(arrivalMessages[arrival])}</div>}
     {!result && <p role="status">{t('loading')}</p>}
     {result && !result.ok && <Panel><PortError error={result.error} retry={retry} /></Panel>}
@@ -61,23 +62,27 @@ export function TodayScreen({ openGuide, dateLabel, arrival, reminderPreview = t
         <span className="db-tag">{t(state.kind === 'setup' ? 'welcome' : state.kind === 'targetReached' ? 'progress' : 'nextQada')}</span>
         <h2>{prayer ? prayerNames[prayer] : t(state.kind === 'setup' ? 'startRemember' :
           state.kind === 'targetReached' ? state.unknownPrayers.length ? 'confirmedReached' : 'targetReached' : 'chooseNext')}</h2>
-        <p>{prayer ? `${rakaat[prayer]} ${t('rakaat')} · ${t('writtenGuide')}` : state.kind === 'targetReached' && state.unknownPrayers.length
+        <p>{prayer ? `${rakaat[prayer]} ${t('rakaat')}` : state.kind === 'targetReached' && state.unknownPrayers.length
           ? `${t('unknown')}: ${state.unknownPrayers.map((item) => prayerNames[item]).join(', ')}` : t('todayNote')}</p>
-        <button className="db-primary" onClick={() => prayer ? openGuide(prayer) : state.kind === 'active' ? setPick(true) : navigate('qada')}>
-          {t(prayer ? 'startQada' : state.kind === 'setup' ? 'createPlan' : state.kind === 'active' ? 'pickPrayer' : 'details')} →
+        {(() => {
+          const guide = state.currentPrayer ?? currentPrayer(null, new Date());
+          return <a href={`/qada/guide/${guide}`} onClick={(event) => { event.preventDefault(); openGuide(guide); }}>
+            {t('learnGuide').replace('{prayer}', prayerNames[guide])}</a>;
+        })()}
+        <button className="db-primary" onClick={() => state.kind === 'active' ? setLogging(true) : navigate('qada')}>
+          {t(state.kind === 'active' ? 'logPrayer' : state.kind === 'setup' ? 'createPlan' : 'details')} →
         </button>
       </Panel>
       <div className="db-stack">
         {reminder && <Panel><div className="db-row"><div><h3>{t('nextReminder')}</h3><p>{reminder.suspended ? t('suspended') : `${reminder.localDate} · ${reminder.localTime}`}</p></div>
           <button onClick={() => navigate('reminders')}>{t('details')} ›</button></div></Panel>}
         {state.kind !== 'setup' && <PlanProgress plan={state.plan} />}
+        {state.kind !== 'setup' && <SuggestionCard plan={state.plan} current={state.currentPrayer} />}
         {day?.ok && day.value.checklistStarted && <Panel><h2>{t('sunnah')}</h2>
           <p>{Object.values(day.value.items).filter((item) => item.doneAt).length} / {Object.keys(day.value.items).length} {t('done')}</p>
           <button onClick={() => navigate('sunnah')}>{t('checklist')}</button></Panel>}
       </div>
     </div>}
     {logging && <CompletionSheet source="logPrayer" close={() => setLogging(false)} />}
-    {pick && <Panel><h2>{t('pickPrayer')}</h2><div className="db-actions">{PRAYERS.map((item) =>
-      <button key={item} onClick={async () => { const chosen = await qada.chooseNext(item); if (chosen.ok) { setPick(false); openGuide(item); } }}>{prayerNames[item]}</button>)}</div></Panel>}
   </>;
 }

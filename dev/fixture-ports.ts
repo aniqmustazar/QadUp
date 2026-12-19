@@ -1,5 +1,5 @@
 import type { AppError, Lang, Result } from '@/lib/contracts/common';
-import { PRAYERS, type EstimateEntry, type QadaLogEntry } from '@/lib/contracts/qada';
+import { PRAYERS, type QadaLogEntry } from '@/lib/contracts/qada';
 import type { PushState, ScheduleSlot, TimetableAvailability, TimetableSnapshot } from '@/lib/contracts/schedule';
 import type { SunnahCard } from '@/lib/contracts/sunnah';
 import type { TanyaAnswer, TanyaSavePreference, TanyaThreadSummary } from '@/lib/contracts/tanya';
@@ -46,7 +46,6 @@ const cards: SunnahCard[] = cardLabels.map(([en, ms], index) => ({
 }));
 
 export function createFixturePorts(scenario: string, preferred: Lang, latency: number, forcedFailure?: string): QadUpPorts & {
-  estimateEntries: () => EstimateEntry[] | undefined;
   sampleExchange: (language: Lang) => { question: string; answer: TanyaAnswer }[];
 } {
   let nextFailure = forcedFailure && Object.hasOwn(errorKeys, forcedFailure) ? forcedFailure as AppError['category'] : undefined;
@@ -151,7 +150,6 @@ export function createFixturePorts(scenario: string, preferred: Lang, latency: n
   let askFails = scenario === 'timeout';
 
   return {
-    estimateEntries: () => plan?.entries,
     sampleExchange: (language) => ['answered-with-sources', 'answered-with-clips', 'faq', 'limitation-personal', 'invalid-output', 'embed-blocked', 'withdrawn'].includes(scenario)
       ? [{ question: language === 'ms' ? 'Bagaimana panel sumber berfungsi?' : 'How does the source panel work?', answer: answerFor('preview-answer', language) }]
       : [],
@@ -192,6 +190,8 @@ export function createFixturePorts(scenario: string, preferred: Lang, latency: n
         if (plan) plan = { ...plan, schedule: { ...plan.schedule, nextOverride: prayer } };
         return ok(nextPrayer(planSummary(plan, counts(), activeTimetable(), now).targets, counts(), null, prayer));
       }),
+      restartPlan: () => act(() => { logs = logs.map((item) => ({ ...item, state: 'undone' as const })); return ok(undefined); }),
+      deletePlan: () => act(() => { plan = undefined; logs = []; return ok(undefined); }),
     },
     reminders: {
       getReminderState: () => act(() => ok(reminder())),

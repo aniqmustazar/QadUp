@@ -108,3 +108,15 @@ export function todayState(plan: QadaPlanRecord | undefined, counts: Counts, las
     plan: summary,
   };
 }
+
+// shortcut: fixed Kuala Lumpur averages when no confirmed timetable; times drift ±30 min over the year, fine for a guide link.
+const CLOCK_TIMES = { subuh: '05:50', syuruk: '07:10', zohor: '13:15', asar: '16:35', maghrib: '19:20', isyak: '20:35' };
+
+/** The prayer whose time it is now (Isyak until Subuh); between sunrise and Zohor, the next one (Zohor). */
+export function currentPrayer(timetable: TimetableSnapshot | null, now: Date): PrayerType {
+  const t = timetable?.days[localDate(now)] ?? CLOCK_TIMES;
+  const time = localTime(now);
+  if (time < t.subuh) return 'isyak';
+  if (time < t.syuruk) return 'subuh';
+  return [...PRAYERS].reverse().find((p) => p !== 'subuh' && time >= t[p]) ?? 'zohor';
+}

@@ -67,3 +67,9 @@ export async function confirmCoverage(zone: 'WLY01', now: Date): Promise<QadaPla
   await tx.done;
   return next;
 }
+
+/** Plan delete: the plan and every log entry go in one transaction, so no orphan logs remain. */
+export async function remove(): Promise<void> {
+  const tx = (await openQadUpDb()).transaction(['qadaPlan', 'qadaLog'], 'readwrite');
+  await Promise.all([tx.objectStore('qadaPlan').delete(PLAN_KEY), tx.objectStore('qadaLog').clear(), tx.done]);
+}

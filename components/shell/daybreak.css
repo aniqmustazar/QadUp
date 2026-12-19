@@ -147,3 +147,14 @@
   background: radial-gradient(circle, #fafaff 58%, transparent 60%),
     conic-gradient(#934b7b calc(var(--completion, 0) * 1%), #fafaff 0);
 }
+.daybreak .db-danger { background: #a3243b; color: #fff; border-color: #a3243b; }
+.daybreak .db-count-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.daybreak .db-count select, .daybreak .db-count input { min-height: 52px; font-size: 1.0625rem; }
+.daybreak .db-prayer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.daybreak .db-prayer-grid button { display: grid; gap: 2px; justify-items: center; min-height: 64px; border-radius: 20px; padding: 8px 4px; }
+.daybreak .db-prayer-grid small { font-weight: 500; }
+.daybreak .db-method { display: grid; justify-items: start; gap: 2px; text-align: start; border-radius: 22px; padding: 12px 16px; }
+.daybreak .db-method small { font-weight: 500; }
+.daybreak .db-chip { min-height: 36px; padding: 6px 12px; font-size: .8125rem; font-weight: 500; text-align: start; }
+.daybreak .db-suggest { margin: 0; padding-inline-start: 1.1rem; gap: 6px; }
+.daybreak .db-hero a { justify-self: start; }
