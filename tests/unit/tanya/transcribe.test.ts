@@ -8,7 +8,7 @@ vi.mock('@/lib/server/guard', () => ({
   errorResponse: (category: string) => Response.json({ error: { category } }, { status: 400 }),
 }));
 const { transcribe } = vi.hoisted(() => ({ transcribe: vi.fn(async () => 'Macam mana nak qada subuh? What is the niat?') }));
-vi.mock('@/lib/server/ilmu', async (orig) => ({ ...(await orig<typeof import('@/lib/server/ilmu')>()), ilmuTranscribe: transcribe }));
+vi.mock('@/lib/server/ai', () => ({ aiTranscribe: transcribe }));
 
 function request(fields: Record<string, string>, audio: Blob | null) {
   const form = new FormData();

@@ -18,6 +18,8 @@ export interface QadaPort {
   listHistory(): Promise<Result<QadaLogEntry[]>>;
   updateSchedule(slots: ScheduleSlot[], baseRevision: number): Promise<Result<QadaPlanSummary>>;
   chooseNext(prayer: PrayerType | null): Promise<Result<NextPrayer>>;
+  restartPlan(): Promise<Result<void>>;   // progress back to 0, plan and history kept
+  deletePlan(): Promise<Result<void>>;    // plan and logs removed, server reminders stopped
 }
 
 export interface ReminderPort {

@@ -46,7 +46,7 @@ export function Preview({ start, scenario, lang: requestedLanguage, latency, fai
   let view;
   switch (screen) {
     case 'today': view = <TodayScreen openGuide={openGuide} dateLabel={dateLabel} arrival={arrival} />; break;
-    case 'qada': view = <QadaScreen openGuide={openGuide} start={qadaStart} example={start === 'qada' ? scenario : undefined} estimateEntries={ports.estimateEntries} />; break;
+    case 'qada': view = <QadaScreen openGuide={openGuide} start={qadaStart} example={start === 'qada' ? scenario : undefined} />; break;
     case 'qada-guide': view = <QadaGuide prayer={prayer} content={fixtureGuide} previewAudio={scenario === 'with-audio'} />; break;
     case 'qada-history': view = <QadaHistory />; break;
     case 'reminders': view = <ReminderScreen pauseUntil={() => fixturePauseUntil} iosHint={scenario === 'ios-safari-tab'} previewArrival={(kind) => { setArrival(kind); setScreen('today'); }}

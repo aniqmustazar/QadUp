@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import type { AppError } from '@/lib/contracts/common';
 import { PRAYERS, type LogCompletionInput, type PrayerType } from '@/lib/contracts/qada';
 import { useQada } from '@/lib/ports/context';
-import { PortError, Sheet, prayerNames, useDaybreak } from '@/components/ui/Daybreak';
+import { PortError, Sheet, prayerNames, useDaybreak, usePortResult } from '@/components/ui/Daybreak';
 
 export function CompletionSheet({ prayer, source, close }: {
   prayer?: PrayerType; source: LogCompletionInput['source']; close: () => void;
@@ -16,6 +16,8 @@ export function CompletionSheet({ prayer, source, close }: {
   const [selected, setSelected] = useState(prayer);
   const [status, setStatus] = useState<'ready' | 'saving' | 'saved' | 'alreadySaved' | 'undone'>('ready');
   const [error, setError] = useState<AppError>();
+  const today = usePortResult(qada.loadToday).result;
+  const remaining = today?.ok && today.value.kind !== 'setup' ? today.value.plan.remaining : undefined;
   async function save() {
     if (!selected || busy.current) return;
     busy.current = true;
@@ -38,8 +40,9 @@ export function CompletionSheet({ prayer, source, close }: {
   }
   const saved = status === 'saved' || status === 'alreadySaved';
   return <Sheet title={t(selected ? 'confirmPrayer' : 'pickPrayer')} close={() => { if (!busy.current) close(); }}>
-    {selected ? <h3>{prayerNames[selected]}</h3> : <div className="db-actions">{PRAYERS.map((item) =>
-      <button key={item} onClick={() => setSelected(item)}>{prayerNames[item]}</button>)}</div>}
+    {selected ? <h3>{prayerNames[selected]}</h3> : <div className="db-prayer-grid">{PRAYERS.map((item) =>
+      <button key={item} onClick={() => setSelected(item)}><strong>{prayerNames[item]}</strong>
+        {remaining && <small>{remaining[item] === null ? t('unknown') : `${remaining[item]} ${t('left')}`}</small>}</button>)}</div>}
     {status !== 'ready' && <p role="status">{t(status)}</p>}
     {error && <PortError error={error} retry={saved ? undo : save} />}
     {selected && status === 'ready' && <button className="db-primary" onClick={save}>{t('completedPrayer')}</button>}

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { TIME_ZONE, dayNumber, fromDayNumber, localDate } from '@/lib/clock';
 import type { Lang } from '@/lib/contracts/common';
-import type { EstimateEntry, PrayerType } from '@/lib/contracts/qada';
+import type { PrayerType } from '@/lib/contracts/qada';
 import { useSettings } from '@/lib/ports/context';
 import { QadaGuide, QadaHistory, type GuideContent } from '@/components/qada/QadaDetails';
 import { QadaScreen } from '@/components/qada/QadaScreen';
@@ -23,7 +23,7 @@ const routes = {
 
 type Entry =
   | { screen: 'today'; arrival?: 'push' | 'prep'; reminderPreview?: boolean }
-  | { screen: 'qada'; start?: 'overview' | 'methods' | 'routine'; entries?: EstimateEntry[] }
+  | { screen: 'qada'; start?: 'overview' | 'methods' | 'routine' }
   | { screen: 'qada-guide'; prayer: PrayerType; content?: GuideContent }
   | { screen: 'tanya'; reportAddress?: string }
   | { screen: 'qada-history' | 'reminders' | 'sunnah' | 'settings' };
@@ -56,8 +56,7 @@ export function DaybreakEntry(entry: Entry) {
       view = <TodayScreen openGuide={openGuide} dateLabel={dateLabel} arrival={entry.arrival} reminderPreview={entry.reminderPreview ?? false} />;
       break;
     case 'qada':
-      view = <QadaScreen key={entry.start} start={entry.start} openGuide={openGuide}
-        estimateEntries={entry.entries ? () => entry.entries : undefined} />;
+      view = <QadaScreen key={entry.start} start={entry.start} openGuide={openGuide} />;
       break;
     case 'qada-guide': view = <QadaGuide prayer={entry.prayer} content={entry.content} />; break;
     case 'qada-history': view = <QadaHistory />; break;

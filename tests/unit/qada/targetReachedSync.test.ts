@@ -8,7 +8,7 @@ const s = vi.hoisted(() => ({
   plan: undefined as unknown, syncs: [] as unknown[],
 }));
 
-vi.mock('@/lib/db/planRepo', () => ({ get: async () => s.plan, StaleRevisionError: class extends Error {} }));
+vi.mock('@/lib/db/planRepo', () => ({ get: async () => s.plan, remove: async () => { s.plan = undefined; }, StaleRevisionError: class extends Error {} }));
 vi.mock('@/lib/db/logRepo', () => ({
   LogNotFoundError: class extends Error {},
   activeCounts: async () => s.counts,
@@ -75,5 +75,13 @@ describe('qadaPort reminders-off sync (ADR-15)', () => {
     const bad = vi.spyOn(await import('@/lib/push/register'), 'syncPushSettings').mockRejectedValueOnce(new Error('offline'));
     expect((await log()).ok).toBe(true);
     bad.mockRestore();
+  });
+});
+
+describe('deletePlan', () => {
+  it('turns server reminders off', async () => {
+    s.syncs = [];
+    expect(await qadaPort.deletePlan()).toEqual({ ok: true, value: undefined });
+    expect(s.syncs).toEqual([{ remindersActive: false }]);
   });
 });

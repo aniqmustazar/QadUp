@@ -4,11 +4,15 @@ import { useRef, useState, type FormEvent } from 'react';
 import type { AppError } from '@/lib/contracts/common';
 import { PRAYERS, type EstimateEntry, type EstimateIssueCode, type PrayerType } from '@/lib/contracts/qada';
 import type { ScheduleSlot } from '@/lib/contracts/schedule';
+import { MAX_COUNT } from '@/lib/qada/estimate';
 import { useQada, useReminders } from '@/lib/ports/context';
-import { Panel, PortError, prayerNames, useDaybreak, usePortResult } from '@/components/ui/Daybreak';
+import { Panel, PortError, Sheet, prayerNames, useDaybreak, usePortResult } from '@/components/ui/Daybreak';
 import { PlanProgress } from '@/components/today/TodayScreen';
+import { CompletionSheet } from './CompletionSheet';
+import { SuggestionCard } from './SuggestionCard';
 
 type Period = Extract<EstimateEntry, { kind: 'period' }>;
+type Counts = Record<PrayerType, number | null>;
 type Mode = 'overview' | 'methods' | 'counts' | 'period' | 'assisted' | 'review' | 'routine';
 const weeks = [1, 2, 3, 4, 5, 6, 7];
 const defaultPeriod: Period = { kind: 'period', mode: 'approx', from: null, to: null, years: 1, extraDays: 0,
@@ -18,38 +22,62 @@ const issues = {
   reversed_dates: 'reversedDates', invalid_count: 'invalidCount', exclusion_out_of_range: 'badExclusion',
   overlap_same_type: 'overlap', possible_duplicate_count_and_period: 'duplicate',
 } as const satisfies Record<EstimateIssueCode, string>;
+const OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50, 100, 200, 365, 500, 1000];
+const allUnknown = (): Counts => ({ subuh: null, zohor: null, asar: null, maghrib: null, isyak: null });
+const chips = ['chip1', 'chip2', 'chip3'] as const;
 
-function PeriodForm({ initial, save }: { initial: Period; save: (period: Period) => void }) {
+function CountSelect({ prayer, initial }: { prayer: PrayerType; initial: number | null }) {
   const { t } = useDaybreak();
-  const [kind, setKind] = useState(initial.mode);
-  const [pattern, setPattern] = useState(initial.pattern);
+  const [choice, setChoice] = useState(initial === null ? 'unknown' : OPTIONS.includes(initial) ? String(initial) : 'other');
+  return <label className="db-stack db-count"><strong>{prayerNames[prayer]}</strong>
+    <select name={prayer} value={choice} onChange={(event) => setChoice(event.target.value)}>
+      {OPTIONS.map((n) => <option key={n} value={n}>{n.toLocaleString()}</option>)}
+      <option value="unknown">{t('notSure')}</option><option value="other">{t('otherCount')}</option>
+    </select>
+    {choice === 'other' && <input name={`${prayer}-other`} aria-label={`${prayerNames[prayer]}: ${t('otherCount')}`} type="number" inputMode="numeric"
+      min={0} max={MAX_COUNT} step={1} required autoFocus defaultValue={initial ?? ''} />}
+  </label>;
+}
+
+// Haid/nifas days are subtracted, never added: those prayers are not made up.
+function WomenDays() {
+  const { t } = useDaybreak();
+  return <details><summary>{t('womenDays')}</summary><div className="db-stack"><p><small>{t('haidNote')}</small></p>
+    <div className="db-count-grid"><label className="db-stack">{t('haidPerMonth')}<input name="haid" type="number" inputMode="numeric" min={0} max={15} step={1} defaultValue={0} /></label>
+      <label className="db-stack">{t('nifasDays')}<input name="nifas" type="number" inputMode="numeric" min={0} max={MAX_COUNT} step={1} defaultValue={0} /></label></div></div></details>;
+}
+
+const lastDay = (month: string) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+
+function PeriodForm({ save }: { save: (period: Period) => void }) {
+  const { t } = useDaybreak();
+  const [preset, setPreset] = useState<'baligh' | 'range'>('baligh');
   return <form onSubmit={(event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const text = (name: string) => String(data.get(name) ?? '').trim();
-    const number = (name: string) => text(name) === '' ? null : Number(text(name));
-    save({ ...initial, mode: kind, from: text('from') || null, to: text('to') || null, years: number('years'), extraDays: number('extraDays'),
-      daysPerYear: number('daysPerYear') ?? 365, prayers: data.getAll('prayers') as PrayerType[], pattern,
-      weekdays: pattern === 'custom' ? data.getAll('weekdays').map(Number) : pattern === 'weekdays' ? weeks.slice(0, 5) : weeks,
-      exclusions: { dates: text('dates').split(',').map((date) => date.trim()).filter(Boolean), excludedDayCount: number('excluded') ?? 0, prayers: [] } });
+    const num = (name: string) => Number(data.get(name) ?? 0) || 0;
+    const prayers = data.getAll('prayers') as PrayerType[];
+    if (preset === 'baligh') {
+      const years = num('until') - num('baligh');
+      save({ ...defaultPeriod, prayers, years, exclusions: { ...defaultPeriod.exclusions, excludedDayCount: Math.round(years * 12 * num('haid')) + num('nifas') } });
+    } else {
+      const from = String(data.get('from')), to = String(data.get('to'));
+      const months = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)) + 1;
+      save({ ...defaultPeriod, mode: 'dates', years: null, extraDays: null, from: `${from}-01`, to: lastDay(to), prayers,
+        exclusions: { ...defaultPeriod.exclusions, excludedDayCount: Math.round(Math.max(months, 0) * num('haid')) + num('nifas') } });
+    }
   }}>
-    <div className="db-actions">{(['approx', 'dates'] as const).map((item) =>
-      <button type="button" aria-pressed={kind === item} className={kind === item ? 'db-primary' : ''} key={item} onClick={() => setKind(item)}>{t(item)}</button>)}</div>
-    {kind === 'approx' ? <div className="db-grid">
-      <label className="db-stack">{t('years')}<input name="years" type="number" min={0} step={1} list="year-options" required defaultValue={initial.years ?? 1} />
-        <datalist id="year-options">{[1, 2, 3, 5, 10].map((year) => <option value={year} key={year} />)}</datalist></label>
-      <label className="db-stack">{t('extraDays')}<input type="number" name="extraDays" min={0} step={1} defaultValue={initial.extraDays ?? 0} /></label>
-      <label className="db-stack">{t('daysPerYear')}<input type="number" name="daysPerYear" min={1} step={1} defaultValue={initial.daysPerYear} /></label>
-    </div> : <div className="db-grid"><label className="db-stack">{t('from')}<input type="date" name="from" defaultValue={initial.from ?? ''} required /></label>
-      <label className="db-stack">{t('to')}<input type="date" name="to" defaultValue={initial.to ?? ''} required /></label></div>}
-    <fieldset><legend>{t('pickPrayer')}</legend><div className="db-actions">{PRAYERS.map((prayer) =>
-      <label key={prayer}><input type="checkbox" name="prayers" value={prayer} defaultChecked={initial.prayers.includes(prayer)} />{prayerNames[prayer]}</label>)}</div></fieldset>
-    <label className="db-stack">{t('pattern')}<select value={pattern} onChange={(event) => setPattern(event.target.value as Period['pattern'])}>
-      <option value="all">{t('daily')}</option><option value="weekdays">{t('weekdays')}</option><option value="custom">{t('custom')}</option></select></label>
-    {pattern === 'custom' && <fieldset><legend>{t('weekdays')}</legend><div className="db-actions">{weeks.map((day) =>
-      <label key={day}><input type="checkbox" name="weekdays" value={day} defaultChecked={initial.weekdays.includes(day)} />{t('dayNames').split('|')[day - 1]}</label>)}</div></fieldset>}
-    <label className="db-stack">{t('excludedDays')}<input name="excluded" type="number" min={0} step={1} defaultValue={initial.exclusions.excludedDayCount} /></label>
-    {kind === 'dates' && <label className="db-stack">{t('excludedDates')}<input name="dates" placeholder="2026-01-01, 2026-01-02" defaultValue={initial.exclusions.dates.join(', ')} /></label>}
+    <div className="db-actions" role="group">{(['baligh', 'range'] as const).map((item) =>
+      <button type="button" aria-pressed={preset === item} className={preset === item ? 'db-primary' : ''} key={item} onClick={() => setPreset(item)}>{t(item === 'baligh' ? 'presetBaligh' : 'presetRange')}</button>)}</div>
+    {preset === 'baligh' ? <div className="db-count-grid">
+      <label className="db-stack">{t('balighAge')}<input name="baligh" type="number" inputMode="numeric" min={7} max={20} step={1} required defaultValue={15} /></label>
+      <label className="db-stack">{t('untilAge')}<input name="until" type="number" inputMode="numeric" min={8} max={100} step={1} required /></label>
+    </div> : <div className="db-count-grid">
+      <label className="db-stack">{t('from')}<input type="month" name="from" placeholder="2015-01" pattern="\d{4}-\d{2}" required /></label>
+      <label className="db-stack">{t('to')}<input type="month" name="to" placeholder="2017-12" pattern="\d{4}-\d{2}" required /></label></div>}
+    <fieldset><legend>{t('prayersMissed')}</legend><div className="db-actions">{PRAYERS.map((prayer) =>
+      <label key={prayer}><input type="checkbox" name="prayers" value={prayer} defaultChecked />{prayerNames[prayer]}</label>)}</div></fieldset>
+    <WomenDays />
     <button className="db-primary">{t('reviewEstimate')}</button>
   </form>;
 }
@@ -82,16 +110,16 @@ function RoutineForm({ initial, save, busy }: { initial: ScheduleSlot[]; save: (
   </form>;
 }
 
-export function QadaScreen({ openGuide, start = 'overview', example, estimateEntries }: {
+export function QadaScreen({ openGuide, start = 'overview', example }: {
   openGuide: (prayer: PrayerType) => void; start?: 'overview' | 'methods' | 'routine'; example?: string;
-  estimateEntries?: () => EstimateEntry[] | undefined;
 }) {
   const { t, navigate, refresh } = useDaybreak();
   const qada = useQada();
   const reminders = useReminders();
   const today = usePortResult(qada.loadToday);
   const schedule = usePortResult(reminders.getReminderState).result;
-  const plan = today.result?.ok && today.result.value.kind !== 'setup' ? today.result.value.plan : undefined;
+  const state = today.result?.ok ? today.result.value : undefined;
+  const plan = state && state.kind !== 'setup' ? state.plan : undefined;
   const [mode, setMode] = useState<Mode>(() => example === 'empty-form' ? 'counts' : ['five-years-all', 'five-years-minus-ten', 'leap-range', 'overlap-subuh'].includes(example ?? '') ? 'review' : example === 'assisted-proposal' || example === 'assisted-ilmu-down' ? 'assisted' : start);
   const [entries, setEntries] = useState<EstimateEntry[]>(() => {
     if (example === 'overlap-subuh') {
@@ -104,33 +132,32 @@ export function QadaScreen({ openGuide, start = 'overview', example, estimateEnt
     }];
     return [];
   });
-  const [editing, setEditing] = useState<number>();
+  const [initialCounts, setInitialCounts] = useState<Counts>(allUnknown);
   const [baseRevision, setBaseRevision] = useState<number | null>();
   const [description, setDescription] = useState('');
-  const [ambiguities, setAmbiguities] = useState<string[]>([]);
-  const [needsReview, setNeedsReview] = useState(false);
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [parsed, setParsed] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState<AppError>();
   const [busy, setBusy] = useState(false);
-  const [editNotice, setEditNotice] = useState(false);
+  const [sheet, setSheet] = useState<'log' | 'restart' | 'delete'>();
   const draftId = useRef<string>(null);
   const draft = { draftId: 'estimate-preview', baseRevision: baseRevision === undefined ? plan?.revision ?? null : baseRevision, entries };
   const result = mode === 'review' ? qada.estimate(draft) : undefined;
   const duplicate = result?.issues.some((issue) => issue.code === 'possible_duplicate_count_and_period');
 
-  function review(updated: EstimateEntry[]) {
-    setEntries(updated);
-    setAcknowledged(false);
-    setError(undefined);
-    setMode('review');
-  }
+  function go(next: Mode) { setError(undefined); setMode(next); }
+  function review(updated: EstimateEntry[]) { setEntries(updated); setAcknowledged(false); go('review'); }
+  function openCounts(counts: Counts) { setInitialCounts(counts); go('counts'); }
   function setCounts(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    review([...entries.filter((item) => item.kind !== 'count'), ...PRAYERS.map((prayer) => {
-      const value = String(form.get(prayer) ?? '');
-      return { kind: 'count' as const, prayer, value: value === '' ? null : Number(value) };
-    })]);
+    const read = (prayer: PrayerType) => {
+      const choice = String(form.get(prayer));
+      return choice === 'unknown' ? null : Number(choice === 'other' ? form.get(`${prayer}-other`) : choice);
+    };
+    review([...entries.filter((item) => item.kind !== 'count'), ...PRAYERS.map((prayer) => ({ kind: 'count' as const, prayer, value: read(prayer) }))]);
   }
   async function parse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -139,14 +166,15 @@ export function QadaScreen({ openGuide, start = 'overview', example, estimateEnt
     const proposal = await qada.parseDescription(description);
     setBusy(false);
     if (!proposal.ok) { setError(proposal.error); return; }
-    const counts = PRAYERS.flatMap((prayer) => {
-      const value = proposal.value.quickCounts[prayer];
-      return value === undefined ? [] : [{ kind: 'count' as const, prayer, value }];
-    });
-    // TODO(contract): bind the typed period proposal once the parser supplies validated period fields.
-    setNeedsReview(proposal.value.periods.length > 0);
-    setAmbiguities(proposal.value.ambiguities.map((item) => item.phrase));
-    review([...entries.filter((entry) => entry.kind !== 'count' || !counts.some(({ prayer }) => prayer === entry.prayer)), ...counts]);
+    // The server validated each period's shape; fill the fields the estimator needs, then show plain counts to edit.
+    const periods = (proposal.value.periods as Omit<Period, 'kind' | 'daysPerYear' | 'exclusions'>[]).map((p): Period => ({
+      ...defaultPeriod, ...p, weekdays: p.pattern === 'custom' ? p.weekdays : weeks }));
+    const counts = PRAYERS.flatMap((prayer) => proposal.value.quickCounts[prayer] === undefined ? [] : [{ kind: 'count' as const, prayer, value: proposal.value.quickCounts[prayer]! }]);
+    const estimated = qada.estimate({ draftId: 'parsed', baseRevision: null, entries: [...periods, ...counts] }).perPrayer;
+    setEntries([]);
+    setParsed(true);
+    setQuestions(proposal.value.ambiguities.map((item) => item.question));
+    openCounts(Object.fromEntries(PRAYERS.map((p) => [p, estimated[p].value])) as Counts);
   }
   async function confirm() {
     setBusy(true);
@@ -154,8 +182,16 @@ export function QadaScreen({ openGuide, start = 'overview', example, estimateEnt
     draftId.current ??= crypto.randomUUID();
     const saved = await qada.confirmQadaPlan({ ...draft, draftId: draftId.current });
     setBusy(false);
-    if (saved.ok) { setBaseRevision(saved.value.revision); refresh(); setMode('overview'); }
+    if (saved.ok) { draftId.current = null; setBaseRevision(saved.value.revision); setEntries([]); refresh(); go('overview'); }
     else setError(saved.error);
+  }
+  async function act(run: () => Promise<{ ok: boolean; error?: AppError }>) {
+    setBusy(true);
+    setError(undefined);
+    const outcome = await run();
+    setBusy(false);
+    setSheet(undefined);
+    if (outcome.ok) { setBaseRevision(undefined); refresh(); } else setError(outcome.error);
   }
   async function saveSchedule(slots: ScheduleSlot[]) {
     if (!plan) return;
@@ -163,81 +199,85 @@ export function QadaScreen({ openGuide, start = 'overview', example, estimateEnt
     setError(undefined);
     const saved = await qada.updateSchedule(slots, plan.revision);
     setBusy(false);
-    if (saved.ok) { refresh(); setMode('overview'); }
+    if (saved.ok) { refresh(); go('overview'); }
     else setError(saved.error);
   }
-  const enteredCount = (prayer: PrayerType) => entries.find((entry) => entry.kind === 'count' && entry.prayer === prayer);
+  const guides = <><h3>{t('writtenGuide')}</h3><div className="db-actions">{PRAYERS.map((prayer) =>
+    <button key={prayer} onClick={() => openGuide(prayer)}>{prayerNames[prayer]}</button>)}</div></>;
   return <>
     <div className="db-row"><h1>{t('qada')}</h1>
       {mode === 'overview' ? <button onClick={() => navigate('qada-history')}>{t('history')}</button> :
-        <button onClick={() => { setMode('overview'); setError(undefined); }}>{t('back')}</button>}</div>
+        <button onClick={() => go(editing || mode === 'methods' || mode === 'routine' ? 'overview' : 'methods')}>{t('back')}</button>}</div>
     {error && <PortError error={error} />}
     {error?.category === 'stale_revision' && <button onClick={async () => {
       const latest = await qada.loadToday();
       if (latest.ok) { setBaseRevision(latest.value.kind === 'setup' ? null : latest.value.plan.revision); setError(undefined); refresh(); }
       else setError(latest.error);
     }}>{t('reloadPlan')}</button>}
-    {mode === 'overview' && <div className="db-grid">
-      <Panel><span className="db-tag">{t('planner')}</span><h2>{t(plan ? 'makeUpNow' : 'startRemember')}</h2><p>{t('todayNote')}</p>
-      <div className="db-actions"><button className="db-primary" disabled={!!plan && !estimateEntries} onClick={() => {
-        if (plan) {
-          setEditNotice(true);
-          setEntries(estimateEntries?.() ?? []);
-        }
-        setBaseRevision(plan?.revision ?? null); setMode('methods');
-      }}>{t(plan ? 'editPlan' : 'createPlan')}</button><button onClick={() => setMode('routine')}>{t('editRoutine')}</button></div>
-      <h3>{t('writtenGuide')}</h3><div className="db-actions">{PRAYERS.map((prayer) =>
-        <button key={prayer} onClick={() => openGuide(prayer)}>{prayerNames[prayer]}</button>)}</div></Panel>
-      {plan && <PlanProgress plan={plan} detailed />}
+    {mode === 'overview' && (plan ? <div className="db-grid">
+      <div className="db-stack"><PlanProgress plan={plan} detailed /><SuggestionCard plan={plan} current={state?.currentPrayer} /></div>
+      <Panel><h2>{t('managePlan')}</h2>
+        <button className="db-primary" onClick={() => setSheet('log')}>{t('logPrayer')}</button>
+        <div className="db-actions">
+          <button onClick={() => { setEditing(true); setEntries([]); setParsed(false); setQuestions([]); setBaseRevision(plan.revision);
+            openCounts(Object.fromEntries(PRAYERS.map((p) => [p, plan.targets[p].value])) as Counts); }}>{t('editCounts')}</button>
+          <button onClick={() => go('routine')}>{t('editRoutine')}</button>
+          <button onClick={() => setSheet('restart')}>{t('restart')}</button>
+          <button className="db-danger" onClick={() => setSheet('delete')}>{t('deletePlan')}</button>
+        </div>{guides}</Panel>
+    </div> : <div className="db-grid">
+      <Panel><span className="db-tag">{t('planner')}</span><h2>{t('startRemember')}</h2><p>{t('todayNote')}</p>
+        <button className="db-primary" onClick={() => { setEditing(false); setBaseRevision(null); go('methods'); }}>{t('createPlan')}</button>{guides}</Panel>
       {today.result && !today.result.ok && <Panel><PortError error={today.result.error} retry={today.retry} /></Panel>}
-    </div>}
-    {mode === 'methods' && <Panel><h2>{t('estimateMethod')}</h2><p>{t('profileDisclosure')}</p>{editNotice && <p>{t('editIncludesLogs')}</p>}
-      <div className="db-actions"><button onClick={() => setMode('counts')}>{t('quickCounts')}</button><button onClick={() => { setEditing(undefined); setMode('period'); }}>{t('missedPeriod')}</button>
-        <button onClick={() => setMode('assisted')}>{t('describe')}</button>
-        <button onClick={() => review(PRAYERS.map((prayer) => ({ kind: 'count', prayer, value: null })))}>{t('notSure')}</button></div>
-      {entries.length > 0 && <button onClick={() => setMode('review')}>{t('resumeDraft')}</button>}
+    </div>)}
+    {mode === 'methods' && <Panel><h2>{t('estimateMethod')}</h2>
+      <div className="db-stack">
+        <button className="db-method" onClick={() => { setParsed(false); setQuestions([]); openCounts(allUnknown()); }}><strong>{t('quickCounts')}</strong><small>{t('quickCountsHint')}</small></button>
+        <button className="db-method" onClick={() => go('period')}><strong>{t('missedPeriod')}</strong><small>{t('missedPeriodHint')}</small></button>
+        <button className="db-method" onClick={() => go('assisted')}><strong>{t('describe')}</strong><small>{t('describeHint')}</small></button>
+      </div>
+      {entries.length > 0 && <button onClick={() => go('review')}>{t('resumeDraft')}</button>}
+      <p><small>{t('profileDisclosure')}</small></p>
     </Panel>}
-    {mode === 'counts' && <Panel><h2>{t('quickCounts')}</h2><p>{t('countHint')}</p><form onSubmit={setCounts}>
-      {PRAYERS.map((prayer) => {
-        const entry = enteredCount(prayer);
-        return <label key={prayer} className="db-row">{prayerNames[prayer]}<input style={{ maxWidth: '9rem' }} name={prayer} type="number" min={0} max={100000} step={1} placeholder={t('unknown')}
-          defaultValue={entry?.kind === 'count' ? entry.value ?? '' : ''} /></label>;
-      })}<button className="db-primary">{t('reviewEstimate')}</button></form></Panel>}
-    {mode === 'period' && <Panel><h2>{t('missedPeriod')}</h2><PeriodForm initial={entries[editing ?? -1]?.kind === 'period' ? entries[editing as number] as Period : defaultPeriod} save={(period) => {
-      if (period.prayers.length === 0 || (period.pattern === 'custom' && period.weekdays.length === 0)) {
-        setError({ category: 'validation_failed', messageKey: 'error.validationFailed', retryable: false }); return;
-      }
-      review(editing === undefined ? [...entries, period] : entries.map((entry, index) => index === editing ? period : entry));
+    {mode === 'counts' && <Panel><h2>{t(parsed ? 'checkCounts' : editing ? 'editCounts' : 'quickCounts')}</h2>
+      <p>{t(parsed ? 'parsedHint' : 'countHint')}</p>{editing && <p><small>{t('editIncludesLogs')}</small></p>}
+      {questions.length > 0 && <div className="db-notice"><ul>{questions.map((question) => <li key={question}>{question}</li>)}</ul></div>}
+      <form onSubmit={setCounts}><div className="db-count-grid">
+        {PRAYERS.map((prayer) => <CountSelect key={prayer} prayer={prayer} initial={initialCounts[prayer]} />)}
+      </div><button className="db-primary">{t('reviewEstimate')}</button></form></Panel>}
+    {mode === 'period' && <Panel><h2>{t('missedPeriod')}</h2><PeriodForm save={(period) => {
+      if (period.prayers.length === 0) { setError({ category: 'validation_failed', messageKey: 'error.validationFailed', retryable: false }); return; }
+      review([...entries, period]);
     }} /></Panel>}
-    {mode === 'assisted' && <Panel><h2>{t('describe')}</h2><p>{t('assistedDisclosure')}</p><form onSubmit={parse}>
-      <textarea aria-label={t('describe')} maxLength={1000} rows={4} required value={description} onChange={(event) => setDescription(event.target.value)} />
-      <div className="db-actions"><button className="db-primary" disabled={busy || !description.trim()}>{t(busy ? 'loading' : 'suggestEstimate')}</button>
-        <button type="button" onClick={() => { setMode('counts'); setError(undefined); }}>{t('quickCounts')}</button></div></form></Panel>}
+    {mode === 'assisted' && <Panel><h2>{t('describe')}</h2><form onSubmit={parse}>
+      <textarea aria-label={t('describe')} maxLength={1000} rows={4} required value={description} placeholder={t('describePlaceholder')} onChange={(event) => setDescription(event.target.value)} />
+      <div className="db-actions">{chips.map((chip) => <button type="button" className="db-chip" key={chip} onClick={() => setDescription(t(chip))}>{t(chip)}</button>)}</div>
+      <p><small>{t('assistedDisclosure')}</small></p>
+      <button className="db-primary" disabled={busy || !description.trim()}>{t(busy ? 'loading' : 'suggestEstimate')}</button></form></Panel>}
     {mode === 'review' && result && <div className="db-grid"><Panel><h2>{t('estimateReview')}</h2>
-      <p>{result.eligibleDays} {t('eligibleDays')} · {result.exclusions} {t('excludedDays')}</p>
-      {PRAYERS.map((prayer) => <div key={prayer} className="db-row db-item"><strong>{prayerNames[prayer]}</strong><span>{result.perPrayer[prayer].value ?? t('unknown')}</span></div>)}
+      {result.eligibleDays > 0 && <p>{result.eligibleDays.toLocaleString()} {t('eligibleDays')} · {result.exclusions.toLocaleString()} {t('excludedDays')}</p>}
+      {PRAYERS.map((prayer) => <div key={prayer} className="db-row db-item"><strong>{prayerNames[prayer]}</strong><span>{result.perPrayer[prayer].value?.toLocaleString() ?? t('unknown')}</span></div>)}
       <div className="db-row"><strong>{t(result.scope === 'all' ? 'total' : 'confirmedPortion')}</strong><strong className="db-metric">{result.total.toLocaleString()}</strong></div></Panel>
-      <Panel><h2>{t('estimateEntries')}</h2>
+      <Panel>
         {entries.map((entry, index) => entry.kind === 'period' && <div key={index} className="db-row db-item">
           <p>{entry.mode === 'dates' ? `${entry.from} → ${entry.to}` : `${entry.years ?? 0} ${t('years')}`} · {entry.prayers.map((prayer) => prayerNames[prayer]).join(', ')}</p>
-          <div className="db-actions"><button onClick={() => { setEditing(index); setMode('period'); }}>{t('edit')}</button><button onClick={() => review(entries.filter((_, item) => item !== index))}>{t('remove')}</button></div>
+          <button onClick={() => review(entries.filter((_, item) => item !== index))}>{t('remove')}</button>
         </div>)}
-        <div className="db-actions"><button onClick={() => { setEditing(undefined); setMode('period'); }}>{t('addPeriod')}</button>
-          <button onClick={() => setMode('counts')}>{t('quickCounts')}</button></div>
         {result.issues.map((issue, index) => <div key={index} className="db-notice">
           <p>{t(issues[issue.code])}{issue.prayer ? ` · ${prayerNames[issue.prayer]}` : ''}</p>
-          <button onClick={() => {
-            if (issue.entryIndex !== undefined && entries[issue.entryIndex]?.kind === 'period') { setEditing(issue.entryIndex); setMode('period'); }
-            else setMode('counts');
-          }}>{t('edit')}</button>
         </div>)}
         {duplicate && <label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />{t('duplicateConfirm')}</label>}
-        {ambiguities.length > 0 && <div className="db-notice"><p>{t('resolveAmbiguity')} {ambiguities.join(', ')}</p>
-          <button onClick={() => setAmbiguities([])}>{t('confirmDetails')}</button></div>}
-        {needsReview && <div className="db-notice"><p>{t('manualPeriod')}</p><button onClick={() => { setNeedsReview(false); setEditing(undefined); setMode('period'); }}>{t('addPeriod')}</button></div>}
-        <button className="db-primary" disabled={busy || needsReview || ambiguities.length > 0 || (duplicate && !acknowledged) || result.issues.some((issue) => issue.blocking)} onClick={confirm}>{t(busy ? 'saving' : 'confirmPlan')}</button>
+        <button className="db-primary" disabled={busy || (duplicate && !acknowledged) || result.issues.some((issue) => issue.blocking)} onClick={confirm}>{t(busy ? 'saving' : 'confirmPlan')}</button>
+        {!editing && <button onClick={() => go('methods')}>{t('addMore')}</button>}
       </Panel></div>}
     {mode === 'routine' && <Panel><h2>{t('editRoutine')}</h2>{plan ? <RoutineForm initial={schedule?.ok ? schedule.value.slots : []} busy={busy} save={saveSchedule} /> :
-      <div className="db-stack"><p>{t('routineNeedsPlan')}</p><button onClick={() => setMode('methods')}>{t('createPlan')}</button></div>}</Panel>}
+      <div className="db-stack"><p>{t('routineNeedsPlan')}</p><button onClick={() => go('methods')}>{t('createPlan')}</button></div>}</Panel>}
+    {sheet === 'log' && <CompletionSheet source="logPrayer" close={() => setSheet(undefined)} />}
+    {sheet === 'restart' && <Sheet title={t('restartTitle')} close={() => { if (!busy) setSheet(undefined); }}>
+      <p>{t('restartBody')}</p><div className="db-actions"><button disabled={busy} onClick={() => setSheet(undefined)}>{t('cancel')}</button>
+        <button className="db-primary" disabled={busy} onClick={() => act(qada.restartPlan)}>{t('restart')}</button></div></Sheet>}
+    {sheet === 'delete' && <Sheet title={t('deleteTitle')} close={() => { if (!busy) setSheet(undefined); }}>
+      <p>{t('deleteBody')}</p><div className="db-actions"><button disabled={busy} onClick={() => setSheet(undefined)}>{t('cancel')}</button>
+        <button className="db-danger" disabled={busy} onClick={() => act(qada.deletePlan)}>{t('delete')}</button></div></Sheet>}
   </>;
 }

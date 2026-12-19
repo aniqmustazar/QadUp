@@ -2,7 +2,8 @@
 // The audio is held only for this request: never written to disk, Firestore or logs.
 import { TRANSCRIBE_MAX_BYTES, TranscribeFieldsSchema, type TranscribeResult } from '@/lib/contracts/tanya';
 import { errorResponse, guardRequest } from '@/lib/server/guard';
-import { guessTranscriptLanguage, IlmuError, ilmuTranscribe } from '@/lib/server/ilmu';
+import { aiTranscribe } from '@/lib/server/ai';
+import { guessTranscriptLanguage, IlmuError } from '@/lib/server/ilmu';
 
 export const maxDuration = 45;
 
@@ -28,7 +29,7 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     const file = new File([audio], `audio.${ext}`, { type: audio.type });
-    const transcript = (await ilmuTranscribe(file, AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS))).trim();
+    const transcript = (await aiTranscribe(file, AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS))).trim();
     // An empty transcript is a normal result: the UI shows "Could not hear clearly" with Retry or typing (06 §7).
     const body: TranscribeResult = { transcript, detectedLanguage: guessTranscriptLanguage(transcript) };
     return Response.json(body);
