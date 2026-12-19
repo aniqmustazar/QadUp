@@ -1,60 +1,122 @@
-# QadUp
+<p align="center">
+  <img src="public/icons/icon-192.png" alt="QadUp logo" width="96" height="96">
+</p>
 
-**Make up missed prayers, one step at a time.** Live at <https://qad-up.vercel.app>.
+<h1 align="center">QadUp</h1>
 
-QadUp is a bilingual (Bahasa Melayu / English) web app for Muslims in Malaysia who want to catch up on missed (qada) prayers. You set your own pace, without guilt or pressure.
+<p align="center">
+  <strong>Make up missed prayers (qada solat), one step at a time.</strong><br>
+  A bilingual (Bahasa Melayu / English) web app for Muslims in Malaysia.
+</p>
 
-- **Today:** what to make up next, your progress, and a one-tap "Log a prayer".
-- **Qada planner:** estimate how many prayers you owe from counts or date ranges, confirm a plan, set a routine, and see a forecast finish date.
-- **Written guides:** step-by-step guidance for each of the five prayers, with sources.
-- **Reminders:** optional push notifications at times you choose (fixed times, or relative to JAKIM prayer times for WLY01). Reminders stop automatically when your target is reached.
-- **Tanya:** ask a question by text or voice and get an AI-assisted answer, grounded in a curated catalogue and showing its sources.
-- **Daily Sunnah:** a swipe deck of small good deeds that you can turn into a daily checklist.
+<p align="center">
+  <a href="https://qad-up.vercel.app"><strong>Try it live →</strong></a>
+</p>
 
-Your plan, logs and chats are kept **on your device** (IndexedDB). The server only stores what push reminders need: slot times, never your counts or prayers.
+---
 
-## Stack
+Many Muslims carry years of missed prayers and don't know where to start. QadUp turns that into a small, realistic daily plan: estimate what you owe, fit qada around your routine, get reminded at the right time, and ask questions answered from verified sources. You set your own pace, without guilt or pressure.
 
-| Part | Choice |
+## Features
+
+| Screen | What it does |
 |---|---|
-| App | Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind 4 |
-| UI | "Daybreak" design system (`components/**`, `components/shell/daybreak.css`) |
-| Local data | IndexedDB via `idb` (database `langkah-solat`) |
-| Push | Web Push (`web-push`, VAPID), service worker `public/sw.js` |
-| Server data | Firestore through the Admin SDK, free Spark plan; browsers have no direct access (`firestore.rules`) |
-| Scheduling | Vercel route `/api/push/dispatch`, called every minute by cron-job.org |
-| AI | ILMU API, server-side only (`/api/tanya/*`, `/api/qada/parse`) |
-| Tests | Vitest (unit, Firestore emulator), Playwright (UI) |
-| Hosting | Vercel (auto-deploys `main`) |
+| **Today** | Your next qada prayer, plan progress and estimated finish date. Log a prayer in one tap, with undo. |
+| **Qada** | Estimate missed prayers from what you remember (type it in plain words and AI turns it into an editable proposal). Create, edit and track a plan, see your history and get suggestions. |
+| **Guides** | Step-by-step guides for making up Subuh, Zohor, Asar, Maghrib and Isyak, with sources. |
+| **Tanya** | Ask about solat and qada by text or voice. Answers cite sources and videos from a curated catalogue. When no source covers a question, it says so and suggests asking an ustaz or the state mufti office. |
+| **Daily Sunnah** | A swipe deck of small good deeds you can turn into a daily checklist. |
+| **Reminders** | Optional push notifications at fixed times or relative to JAKIM prayer times (zone WLY01), with snooze. They stop when your target is reached. |
+| **Settings** | Language (BM / EN), reminders and clearing local data. |
+
+QadUp is a **PWA**: add it to your home screen and it works like an app. On iPhone, push reminders only work after **Share → Add to Home Screen**.
+
+## Privacy
+
+- Your plan, prayer log and chats stay **on your device** (IndexedDB). There is no account.
+- The server stores only what push reminders need (slot times), never your counts or prayers.
+- Voice clips are kept only for the length of one request: never written to disk, the database or logs.
+- Question text and AI output are never logged on the server.
+- Every API route validates input (Zod) and is rate limited. Secrets never go in `NEXT_PUBLIC_` variables.
+
+## AI models
+
+| Purpose | Provider | Model |
+|---|---|---|
+| Tanya answers and qada estimate parsing | **Nebius Token Factory** (default, OpenAI-compatible) | `nvidia/Nemotron-3.5-Super-VL` |
+| Fallback chat provider (`AI_PROVIDER=ilmu`) | **ILMU** | `ilmu-mini-v3.3` |
+| Voice transcription (speech to text) | **ILMU** | `ilmu-asr-v4.2` |
+
+Transcription always uses ILMU because the Nebius model takes no audio input.
+
+**How Tanya answers stay grounded:**
+
+1. Retrieve matching excerpts and FAQs from the curated catalogue (`content/catalog`).
+2. Generate a structured JSON answer with the model.
+3. Validate it against a schema, with one repair attempt if it fails.
+4. Resolve every citation to a real catalogue source, so no reference is invented.
+5. If all that fails, fall back to a matching FAQ or an honest "I can't answer this".
 
 ## Getting started
 
+**Requirements:** Node.js 20+ and npm.
+
 ```bash
+git clone https://github.com/aniqmustazar/QadUp.git
+cd QadUp
 npm install
-cp .env.example .env.local   # fill in values; never commit .env.local
+cp .env.example .env.local   # never commit .env.local
 npm run dev                  # http://localhost:3000
 ```
 
-Every variable is listed in `.env.example`, with empty values. Without ILMU or Firebase credentials the screens still render, and the features that need them show an error state.
+Out of the box `.env.example` sets `ILMU_MODE=fixture`, so **every AI call (Nebius included) reads local fixtures** and you can try the app with no keys. For live AI answers, set these in `.env.local`:
 
-## Scripts
+```bash
+AI_PROVIDER=nebius
+NEBIUS_API_KEY=your-key
+NEBIUS_BASE_URL=https://api.tokenfactory.us-north1.nebius.com/v1/
+NEBIUS_MODEL=nvidia/Nemotron-3.5-Super-VL
+ILMU_MODE=live        # required: fixture mode skips Nebius too
+ILMU_API_KEY=your-key # needed for voice transcription
+```
+
+Push reminders also need Firebase and VAPID keys. Every variable is listed, with comments, in [`.env.example`](.env.example).
+
+### Scripts
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Development server |
-| `npm run build` | Content lint, then production build |
-| `npm test` | Unit tests (`tests/unit`) |
+| `npm run dev` | Start the development server |
+| `npm run build` | Check the content catalogue, then build for production |
+| `npm start` | Run the production build |
+| `npm test` | Unit tests (Vitest, `tests/unit`) |
 | `npm run test:e2e` | Playwright UI tests (`tests/ui`); needs `npx next dev -p 3137 -H 127.0.0.1` running |
 | `npm run lint` / `npm run lint:content` | ESLint / content catalogue checks |
 | `firebase emulators:exec --only firestore "npx vitest run --config tests/emulator/vitest.config.ts"` | Dispatch and rules tests against the Firestore emulator (needs Java 25+) |
 
-## Project structure
+## How it works
+
+### Tech stack
+
+| Part | Choice |
+|---|---|
+| App | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| UI | "Daybreak" design system (`components/`) |
+| Local data | IndexedDB via `idb` |
+| AI client | `openai` SDK against OpenAI-compatible endpoints (Nebius, ILMU) |
+| Validation | Zod 4 |
+| Push | Web Push (`web-push`, VAPID), service worker `public/sw.js` |
+| Server data | Firestore via the Admin SDK (free Spark plan); browsers have no direct access (`firestore.rules`) |
+| Tests | Vitest (unit, Firestore emulator), Playwright (UI) |
+| Hosting | Vercel (auto-deploys `main`) |
+
+### Project structure
 
 ```
-app/            Routes: /today /qada /qada/history /qada/guide/[prayer] /reminders /tanya /sunnah /settings
-  api/push/     Push subscription API, /dispatch (every minute) and /sweep (daily), cron-protected
-  api/tanya/    Tanya answer and voice transcription (ILMU)
-  preview/      Fixture previews of each screen (dev only)
+app/            Pages (/today /qada /tanya /sunnah /reminders /settings) and API routes
+  api/push/     Push subscriptions, /dispatch (every minute) and /sweep (daily), cron-protected
+  api/tanya/    Tanya answer and voice transcription
+  api/qada/     Qada estimate parsing
 components/     Daybreak screens and shell (UI only; data comes through ports)
 lib/
   contracts/    Shared types and Zod schemas
@@ -63,32 +125,44 @@ lib/
   qada/ sunnah/ schedule/   Pure rules (estimate, progress, deck, slot resolution)
   db/           IndexedDB repositories
   push/         Reminder records, dispatch, sweep, browser registration
-  server/       Request guard, rate limit, Firebase Admin, ILMU client
+  server/       Request guard, rate limit, Firebase Admin, AI clients (Nebius, ILMU)
   i18n/         en.json and ms.json
-content/        Guides, Sunnah cards, Tanya catalogue, timetables (each item verified / pending / withdrawn)
+content/        Guides, Sunnah cards, Tanya catalogue, prayer timetables
 dev/            In-memory fixture ports for previews and UI tests only
 docs/           cron-setup.md
 tests/          unit/, emulator/, ui/
 ```
 
-The UI talks to data only through **ports** (`lib/ports`). Real pages get the live adapters from `app/providers.tsx`; previews and UI tests use `dev/fixture-ports`.
+The UI reads and writes data only through **ports** (`lib/ports`). Real pages get the live adapters from `app/providers.tsx`; previews and UI tests use `dev/fixture-ports`.
 
-## Push reminders and cron
+### Push reminders
 
-There is no Firebase Blaze plan or Cloud Function. A free external cron calls two routes, both protected by `Authorization: Bearer <CRON_SECRET>`:
+There is no paid Firebase plan or Cloud Function. A free external cron calls two routes, both protected by `Authorization: Bearer <CRON_SECRET>`:
 
-- `/api/push/dispatch`, every minute. It claims due reminders in a Firestore transaction with a lease (so overlapping calls never double-send), sends them, retries temporary failures while they are still fresh, and schedules the next day.
-- `/api/push/sweep`, daily at 03:00 Kuala Lumpur time. It deletes old reminder data.
+- `/api/push/dispatch`, every minute: claims due reminders in a Firestore transaction with a lease (so overlapping calls never double-send), sends them, retries temporary failures and schedules the next day.
+- `/api/push/sweep`, daily at 03:00 Kuala Lumpur time: deletes old reminder data.
 
-Setup steps (cron-job.org or Cloudflare Worker) and the Vercel variables are in [`docs/cron-setup.md`](docs/cron-setup.md). On iPhone, push works only after **Share → Add to Home Screen**.
+Setup (cron-job.org or a Cloudflare Worker) and the Vercel variables are in [`docs/cron-setup.md`](docs/cron-setup.md).
 
-## Content
+### Religious content
 
-Religious content in `content/` is marked `verified`, `pending` or `withdrawn`. Pending items appear with a "pending review" label; withdrawn items are hidden. The content lint fails a production build (`NEXT_PUBLIC_APP_ENV=production`) while anything is still pending.
+Every item in `content/` is marked `verified`, `pending` or `withdrawn`. Pending items show a "pending review" label and withdrawn items are hidden. A production build fails while anything is still pending.
+
+## Deployment
+
+The app runs on **Vercel**, which deploys `main` automatically. Add the server-only variables from `.env.example` in the Vercel project settings, then follow [`docs/cron-setup.md`](docs/cron-setup.md) to turn on push reminders.
+
+## How it was built
+
+| Tool | Role |
+|---|---|
+| **Kiro** with **Claude Opus 5.5** | AI-assisted development: planning, writing and reviewing code |
+| **Mobbin** | UI/UX reference for the "Daybreak" interface (onboarding, progress tracking, card decks, chat) |
 
 ## Team
 
-Built for Conf Muslim '26.
+Built for **Conf Muslim '26** by Aniq and Ainin.
 
-- **Aniq:** 
-- **Ainin:** 
+## Disclaimer
+
+QadUp helps you plan and remember. It is not a source of fatwa. For rulings about your own situation, please ask a qualified ustaz or your state mufti office.
