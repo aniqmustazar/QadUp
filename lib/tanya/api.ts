@@ -26,8 +26,8 @@ async function call<T>(url: string, init: RequestInit, unwrap: (body: unknown) =
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** POST /api/qada/parse. Used by T1's qada adapter. Never saves. */
-export async function parseDescription(text: string): Promise<Result<ParseProposal>> {
-  return call('/api/qada/parse', json({ text }), (b) => (b as { proposal: ParseProposal }).proposal);
+export async function parseDescription(text: string, signal?: AbortSignal): Promise<Result<ParseProposal>> {
+  return call('/api/qada/parse', { ...json({ text }), signal }, (b) => (b as { proposal: ParseProposal }).proposal);
 }
 
 /** POST /api/tanya/answer. */

@@ -57,7 +57,7 @@
 .daybreak .db-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(ellipse at 16% 25%, #fff7edeb, transparent 77%); }
 .daybreak .db-hero h2 { font-size: clamp(2.2rem, 6vw, 3.25rem); }
 .daybreak .db-hero button { align-self: end; width: 100%; }
-.daybreak .db-hero { grid-template-rows: auto auto 1fr auto; }
+.daybreak .db-hero { grid-template-rows: auto 1fr auto; }
 .daybreak .db-orb { margin-inline: auto; width: min(64%, 185px); aspect-ratio: 1; background: url('/daybreak/bloom.svg') center/contain no-repeat; }
 .daybreak .db-voice { background: url('/daybreak/silk.svg') center/contain no-repeat; }
 .daybreak .db-item { border-top: 1px solid #69355e28; padding-block: 6px; overflow-wrap: anywhere; }
@@ -72,7 +72,20 @@
 .daybreak textarea { resize: vertical; }
 .daybreak label { min-width: 0; }
 .daybreak label.db-stack { gap: 4px; }
-.daybreak dialog { margin: auto; position: fixed; inset: 0; width: min(440px, calc(100% - 32px)); max-height: 86dvh; overflow: auto; border-radius: 30px; padding: 20px; background-color: #fafaffeb; color: var(--ink); }
+.daybreak dialog { margin: auto; position: fixed; inset: 0; width: min(440px, calc(100% - 32px)); height: fit-content; max-height: 86dvh; overflow: auto; border-radius: 30px; padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); background-color: #fafaffeb; color: var(--ink); align-content: start; gap: 12px; }
+.daybreak dialog > .db-row:first-child h2 { font-size: 1.45rem; }
+.daybreak .db-sheet-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.daybreak .db-sheet-actions button { min-height: 48px; }
+.daybreak .db-stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; gap: 8px; }
+.daybreak .db-stepper button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
+.daybreak .db-stepper output { font-size: 1.6rem; font-weight: 650; }
+.daybreak .db-prayer-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.daybreak .db-prayer-list button { display: grid; gap: 0; justify-items: start; text-align: start; min-height: 56px; border-radius: 18px; padding: 8px 14px; }
+.daybreak .db-prayer-list small { font-weight: 500; }
+.daybreak .db-muted { color: var(--muted); font-size: .875rem; }
+.daybreak .db-hero-title { display: grid; gap: 6px; align-content: start; }
+.daybreak .db-hero-title a { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; margin-top: 4px; padding: 0 12px; border-radius: 999px; background: #fffc; font-weight: 600; }
+.daybreak .db-history-day { margin-top: 6px; font-size: .875rem; font-weight: 650; color: var(--berry); }
 .daybreak dialog::backdrop { background: #23142f64; backdrop-filter: blur(8px); }
 .daybreak [lang=ar] { font: 1.75rem/1.8 "Geeza Pro", serif; }
 .daybreak .db-message { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AppError } from '@/lib/contracts/common';
 import { PRAYERS, type EstimateEntry, type EstimateIssueCode, type PrayerType } from '@/lib/contracts/qada';
 import type { ScheduleSlot } from '@/lib/contracts/schedule';
@@ -141,7 +141,10 @@ export function QadaScreen({ openGuide, start = 'overview', example }: {
   const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState<AppError>();
   const [busy, setBusy] = useState(false);
-  const [sheet, setSheet] = useState<'log' | 'restart' | 'delete'>();
+  const [slow, setSlow] = useState(false);
+  const parsing = useRef<AbortController>(null);
+  useEffect(() => () => parsing.current?.abort(), []); // leaving the screen cancels the request
+  const [sheet, setSheet] = useState<'log' | 'menu' | 'restart' | 'delete'>();
   const draftId = useRef<string>(null);
   const draft = { draftId: 'estimate-preview', baseRevision: baseRevision === undefined ? plan?.revision ?? null : baseRevision, entries };
   const result = mode === 'review' ? qada.estimate(draft) : undefined;
@@ -161,10 +164,17 @@ export function QadaScreen({ openGuide, start = 'overview', example }: {
   }
   async function parse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (parsing.current) return;
+    const controller = parsing.current = new AbortController();
     setBusy(true);
     setError(undefined);
-    const proposal = await qada.parseDescription(description);
+    const hint = setTimeout(() => setSlow(true), 6000);
+    const proposal = await qada.parseDescription(description, controller.signal);
+    clearTimeout(hint);
+    parsing.current = null;
     setBusy(false);
+    setSlow(false);
+    if (controller.signal.aborted) return; // cancelled: the text stays for editing
     if (!proposal.ok) { setError(proposal.error); return; }
     // The server validated each period's shape; fill the fields the estimator needs, then show plain counts to edit.
     const periods = (proposal.value.periods as Omit<Period, 'kind' | 'daysPerYear' | 'exclusions'>[]).map((p): Period => ({
@@ -202,7 +212,7 @@ export function QadaScreen({ openGuide, start = 'overview', example }: {
     if (saved.ok) { refresh(); go('overview'); }
     else setError(saved.error);
   }
-  const guides = <><h3>{t('writtenGuide')}</h3><div className="db-actions">{PRAYERS.map((prayer) =>
+  const guides = <><h2>{t('writtenGuide')}</h2><div className="db-actions">{PRAYERS.map((prayer) =>
     <button key={prayer} onClick={() => openGuide(prayer)}>{prayerNames[prayer]}</button>)}</div></>;
   return <>
     <div className="db-row"><h1>{t('qada')}</h1>
@@ -215,16 +225,10 @@ export function QadaScreen({ openGuide, start = 'overview', example }: {
       else setError(latest.error);
     }}>{t('reloadPlan')}</button>}
     {mode === 'overview' && (plan ? <div className="db-grid">
-      <div className="db-stack"><PlanProgress plan={plan} detailed /><SuggestionCard plan={plan} current={state?.currentPrayer} /></div>
-      <Panel><h2>{t('managePlan')}</h2>
+      <div className="db-stack"><PlanProgress plan={plan} detailed onMenu={() => setSheet('menu')} />
         <button className="db-primary" onClick={() => setSheet('log')}>{t('logPrayer')}</button>
-        <div className="db-actions">
-          <button onClick={() => { setEditing(true); setEntries([]); setParsed(false); setQuestions([]); setBaseRevision(plan.revision);
-            openCounts(Object.fromEntries(PRAYERS.map((p) => [p, plan.targets[p].value])) as Counts); }}>{t('editCounts')}</button>
-          <button onClick={() => go('routine')}>{t('editRoutine')}</button>
-          <button onClick={() => setSheet('restart')}>{t('restart')}</button>
-          <button className="db-danger" onClick={() => setSheet('delete')}>{t('deletePlan')}</button>
-        </div>{guides}</Panel>
+        <SuggestionCard plan={plan} current={state?.currentPrayer} /></div>
+      <Panel>{guides}</Panel>
     </div> : <div className="db-grid">
       <Panel><span className="db-tag">{t('planner')}</span><h2>{t('startRemember')}</h2><p>{t('todayNote')}</p>
         <button className="db-primary" onClick={() => { setEditing(false); setBaseRevision(null); go('methods'); }}>{t('createPlan')}</button>{guides}</Panel>
@@ -250,13 +254,18 @@ export function QadaScreen({ openGuide, start = 'overview', example }: {
       review([...entries, period]);
     }} /></Panel>}
     {mode === 'assisted' && <Panel><h2>{t('describe')}</h2><form onSubmit={parse}>
-      <textarea aria-label={t('describe')} maxLength={1000} rows={4} required value={description} placeholder={t('describePlaceholder')} onChange={(event) => setDescription(event.target.value)} />
-      <div className="db-actions">{chips.map((chip) => <button type="button" className="db-chip" key={chip} onClick={() => setDescription(t(chip))}>{t(chip)}</button>)}</div>
+      <textarea aria-label={t('describe')} maxLength={1000} rows={4} required readOnly={busy} value={description} placeholder={t('describePlaceholder')} onChange={(event) => setDescription(event.target.value)} />
+      {!busy && <div className="db-actions">{chips.map((chip) => <button type="button" className="db-chip" key={chip} onClick={() => setDescription(t(chip))}>{t(chip)}</button>)}</div>}
       <p><small>{t('assistedDisclosure')}</small></p>
-      <button className="db-primary" disabled={busy || !description.trim()}>{t(busy ? 'loading' : 'suggestEstimate')}</button></form></Panel>}
+      {busy ? <div className="db-notice" role="status"><p>{t(slow ? 'parseSlow' : 'parsing')}</p>
+        <div className="db-actions"><button type="button" onClick={() => parsing.current?.abort()}>{t('cancel')}</button>
+          {slow && <button type="button" onClick={() => { parsing.current?.abort(); openCounts(allUnknown()); }}>{t('fillManually')}</button>}</div></div>
+        : <button className="db-primary" disabled={!description.trim()}>{t('suggestEstimate')}</button>}
+      {error && !busy && <button type="button" onClick={() => { setParsed(false); setQuestions([]); openCounts(allUnknown()); }}>{t('fillManually')}</button>}
+    </form></Panel>}
     {mode === 'review' && result && <div className="db-grid"><Panel><h2>{t('estimateReview')}</h2>
       {result.eligibleDays > 0 && <p>{result.eligibleDays.toLocaleString()} {t('eligibleDays')} · {result.exclusions.toLocaleString()} {t('excludedDays')}</p>}
-      {PRAYERS.map((prayer) => <div key={prayer} className="db-row db-item"><strong>{prayerNames[prayer]}</strong><span>{result.perPrayer[prayer].value?.toLocaleString() ?? t('unknown')}</span></div>)}
+      {PRAYERS.map((prayer) => <div key={prayer} className="db-row db-item"><strong>{prayerNames[prayer]}</strong><span>{result.perPrayer[prayer].value?.toLocaleString() ?? t('notInPlan')}</span></div>)}
       <div className="db-row"><strong>{t(result.scope === 'all' ? 'total' : 'confirmedPortion')}</strong><strong className="db-metric">{result.total.toLocaleString()}</strong></div></Panel>
       <Panel>
         {entries.map((entry, index) => entry.kind === 'period' && <div key={index} className="db-row db-item">
@@ -273,11 +282,19 @@ export function QadaScreen({ openGuide, start = 'overview', example }: {
     {mode === 'routine' && <Panel><h2>{t('editRoutine')}</h2>{plan ? <RoutineForm initial={schedule?.ok ? schedule.value.slots : []} busy={busy} save={saveSchedule} /> :
       <div className="db-stack"><p>{t('routineNeedsPlan')}</p><button onClick={() => go('methods')}>{t('createPlan')}</button></div>}</Panel>}
     {sheet === 'log' && <CompletionSheet source="logPrayer" close={() => setSheet(undefined)} />}
+    {sheet === 'menu' && plan && <Sheet title={t('planActions')} close={() => setSheet(undefined)}>
+      <div className="db-stack">
+        <button onClick={() => { setSheet(undefined); setEditing(true); setEntries([]); setParsed(false); setQuestions([]); setBaseRevision(plan.revision);
+          openCounts(Object.fromEntries(PRAYERS.map((p) => [p, plan.targets[p].value])) as Counts); }}>{t('editCounts')}</button>
+        <button onClick={() => { setSheet(undefined); go('routine'); }}>{t('editRoutine')}</button>
+        <button onClick={() => setSheet('restart')}>{t('restart')}</button>
+        <button className="db-danger" onClick={() => setSheet('delete')}>{t('deletePlan')}</button>
+      </div></Sheet>}
     {sheet === 'restart' && <Sheet title={t('restartTitle')} close={() => { if (!busy) setSheet(undefined); }}>
-      <p>{t('restartBody')}</p><div className="db-actions"><button disabled={busy} onClick={() => setSheet(undefined)}>{t('cancel')}</button>
+      <p>{t('restartBody')}</p><div className="db-sheet-actions"><button disabled={busy} onClick={() => setSheet(undefined)}>{t('cancel')}</button>
         <button className="db-primary" disabled={busy} onClick={() => act(qada.restartPlan)}>{t('restart')}</button></div></Sheet>}
     {sheet === 'delete' && <Sheet title={t('deleteTitle')} close={() => { if (!busy) setSheet(undefined); }}>
-      <p>{t('deleteBody')}</p><div className="db-actions"><button disabled={busy} onClick={() => setSheet(undefined)}>{t('cancel')}</button>
+      <p>{t('deleteBody')}</p><div className="db-sheet-actions"><button disabled={busy} onClick={() => setSheet(undefined)}>{t('cancel')}</button>
         <button className="db-danger" disabled={busy} onClick={() => act(qada.deletePlan)}>{t('delete')}</button></div></Sheet>}
   </>;
 }

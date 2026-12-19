@@ -7,7 +7,7 @@ import { nebiusChat } from './nebius';
 // Image parts are user-only and used by the Nebius vision model (Tanya journey timetable).
 export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 export type ChatMessage = { role: 'system' | 'assistant'; content: string } | { role: 'user'; content: string | ContentPart[] };
-export interface JsonFormat { name: 'tanya_answer' | 'tanya_general' | 'qada_parse' | 'journey_history' | 'journey_routine'; schema: Record<string, unknown> }
+export interface JsonFormat { name: 'tanya_answer' | 'tanya_general' | 'qada_parse' | 'journey_history' | 'journey_routine'; schema: Record<string, unknown>; maxTokens?: number }
 /** Returns the raw message content; throws AiError. */
 export type ChatFn = (messages: ChatMessage[], format: JsonFormat, signal: AbortSignal) => Promise<string>;
 export type AiFailure = 'provider_timeout' | 'provider_unavailable' | 'rate_limited';

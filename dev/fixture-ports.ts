@@ -1,5 +1,5 @@
 import type { AppError, Lang, Result } from '@/lib/contracts/common';
-import { PRAYERS, type QadaLogEntry } from '@/lib/contracts/qada';
+import { PRAYERS, entryCount, type QadaLogEntry } from '@/lib/contracts/qada';
 import type { PushState, ScheduleSlot, TimetableAvailability, TimetableSnapshot } from '@/lib/contracts/schedule';
 import type { SunnahCard } from '@/lib/contracts/sunnah';
 import type { TanyaAnswer, TanyaSavePreference, TanyaThreadSummary } from '@/lib/contracts/tanya';
@@ -27,7 +27,7 @@ const errorKeys = {
   stale_revision: 'staleRevision', coverage_unavailable: 'coverageUnavailable', provider_timeout: 'providerTimeout',
   provider_unavailable: 'providerUnavailable', provider_invalid_output: 'providerInvalidOutput', internal: 'internal',
   local_write_failed: 'localWriteFailed', local_quota_exceeded: 'localQuotaExceeded', overlap_unresolved: 'overlapUnresolved',
-  ambiguity_unresolved: 'ambiguityUnresolved',
+  ambiguity_unresolved: 'ambiguityUnresolved', not_in_plan: 'notInPlan', nothing_remaining: 'nothingRemaining',
 } satisfies Record<AppError['category'], string>;
 
 const cardLabels = [
@@ -64,7 +64,7 @@ export function createFixturePorts(scenario: string, preferred: Lang, latency: n
   let lang = preferred;
   let logs: QadaLogEntry[] = [];
   let plan: QadaPlanRecord | undefined;
-  const withPlan = ['active', 'active-partial', 'target-reached-with-unknown', 'from-push', 'from-prep', 'unknown-only', 'expired', 'missing', 'zone-mismatch', 'coverage-unconfirmed', 'fixed'].includes(scenario);
+  const withPlan = ['active', 'active-partial', 'target-reached-with-unknown', 'from-push', 'from-prep', 'unknown-only', 'expired', 'missing', 'zone-mismatch', 'coverage-unconfirmed', 'fixed', 'log-write-fails'].includes(scenario);
   if (withPlan) {
     const entries = PRAYERS.map((prayer, index) => ({
       kind: 'count' as const, prayer,
@@ -81,7 +81,7 @@ export function createFixturePorts(scenario: string, preferred: Lang, latency: n
     }));
   }
   const counts = () => Object.fromEntries(PRAYERS.map((prayer) =>
-    [prayer, logs.filter((log) => log.prayer === prayer && log.state === 'active').length])) as Counts;
+    [prayer, logs.filter((log) => log.prayer === prayer && log.state === 'active').reduce((n, log) => n + entryCount(log), 0)])) as Counts;
   let slots = scenario === 'fixed' ? [{ ...slot, kind: 'fixed' as const, fixedTime: '20:30' }] : plan?.schedule.slots ?? [slot];
   const coverage = ['expired', 'missing', 'zone-mismatch', 'coverage-unconfirmed'].includes(scenario)
     ? { status: ({ expired: 'expired', missing: 'missing', 'zone-mismatch': 'zoneMismatch', 'coverage-unconfirmed': 'notConfirmed' } as const)[scenario as 'expired' | 'missing' | 'zone-mismatch' | 'coverage-unconfirmed'] }

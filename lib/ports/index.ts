@@ -12,7 +12,7 @@ import type { HistoryResult, Routine } from '@/lib/contracts/journey';
 export interface QadaPort {
   loadToday(): Promise<Result<TodayState>>;
   estimate(draft: QadaDraft): EstimateResult;                       // pure
-  parseDescription(text: string): Promise<Result<ParseProposal>>;   // POST /api/qada/parse
+  parseDescription(text: string, signal?: AbortSignal): Promise<Result<ParseProposal>>;   // POST /api/qada/parse
   confirmQadaPlan(draft: QadaDraft): Promise<Result<QadaPlanSummary>>;
   logCompletion(input: LogCompletionInput): Promise<Result<{ status: 'saved' | 'alreadySaved' }>>;
   undoCompletion(completionId: string): Promise<Result<{ status: 'undone' | 'alreadyUndone' }>>;

@@ -7,14 +7,8 @@ import type { AppError, Lang } from '@/lib/contracts/common';
 import { useSettings } from '@/lib/ports/context';
 import { CompletionSheet } from '@/components/qada/CompletionSheet';
 import { PortError, useDaybreak, type Screen } from '@/components/ui/Daybreak';
-import { navigationIcons } from './navigation-icons';
+import { Icon } from './navigation-icons';
 import './daybreak.css';
-
-function Icon({ name }: { name: keyof typeof navigationIcons }) {
-  return <svg className="db-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
-    {navigationIcons[name]}
-  </svg>;
-}
 
 export function AppShell({ children, scenario, setLanguage, routes }: {
   children: ReactNode; scenario?: string; setLanguage: (lang: Lang) => void; routes?: Record<Screen, string>;
