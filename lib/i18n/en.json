@@ -123,7 +123,7 @@
   "notSure": "Not sure",
   "resumeDraft": "Continue your draft",
   "countHint": "Pick a number for each prayer. Choose “Not sure” if you don’t know.",
-  "assistedDisclosure": "Your text is sent to our AI provider (Google Gemini) to suggest counts. Nothing is saved until you confirm.",
+  "assistedDisclosure": "Your text is sent to our AI provider (Nebius) to suggest counts. Nothing is saved until you confirm.",
   "suggestEstimate": "Suggest counts",
   "estimateReview": "Your estimate",
   "eligibleDays": "eligible days",

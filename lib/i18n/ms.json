@@ -123,7 +123,7 @@
   "notSure": "Tak pasti",
   "resumeDraft": "Sambung draf anda",
   "countHint": "Pilih bilangan bagi setiap solat. Pilih “Tak pasti” jika tidak tahu.",
-  "assistedDisclosure": "Teks anda dihantar kepada penyedia AI kami (Google Gemini) untuk mencadangkan bilangan. Tiada apa disimpan sehingga anda sahkan.",
+  "assistedDisclosure": "Teks anda dihantar kepada penyedia AI kami (Nebius) untuk mencadangkan bilangan. Tiada apa disimpan sehingga anda sahkan.",
   "suggestEstimate": "Cadangkan bilangan",
   "estimateReview": "Anggaran anda",
   "eligibleDays": "hari yang layak",
