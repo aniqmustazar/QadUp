@@ -248,5 +248,6 @@
   "error.pushCancelFailed": "Push cancellation failed. Try again.",
   "error.pushSetupFailed": "Push setup failed. In-app reminders are still available.",
   "listen": "Listen",
-  "stopAudio": "Stop playback"
+  "stopAudio": "Stop playback",
+  "sunnah.pendingReview": "Pending review"
 }

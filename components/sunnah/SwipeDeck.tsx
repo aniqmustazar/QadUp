@@ -88,6 +88,7 @@ export function SwipeDeck({ card, disabled, source, choose }: {
         {direction && <span aria-hidden="true" className="db-swipe-stamp">{t(direction)}</span>}
         <div key={card.cardId} className="db-swipe-content">
           <div className="db-orb" aria-hidden="true" />
+          {card.pendingReview && <span className="db-tag">{t('sunnah.pendingReview')}</span>}
           <h2>{card.action[lang]}</h2>
           <p>{card.minutes === 'variable' ? t('flexible') : `${card.minutes} min`}{card.timing ? ` · ${card.timing}` : ''}</p>
           {card.prerequisites && <p>{card.prerequisites}</p>}

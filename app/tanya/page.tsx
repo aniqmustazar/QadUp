@@ -1,4 +1,5 @@
-// Placeholder (T0). Wiring: render Ainin's TanyaScreen from components/** here once merged.
+import { DaybreakEntry } from '@/components/shell/DaybreakEntry';
+
 export default function Page() {
-  return <main><h1>Tanya</h1></main>;
+  return <DaybreakEntry screen="tanya" />;
 }

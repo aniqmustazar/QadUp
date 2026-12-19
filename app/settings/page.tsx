@@ -1,4 +1,5 @@
-// Placeholder (T0). Wiring: render Ainin's SettingsScreen from components/** here once merged.
+import { DaybreakEntry } from '@/components/shell/DaybreakEntry';
+
 export default function Page() {
-  return <main><h1>Settings</h1></main>;
+  return <DaybreakEntry screen="settings" />;
 }
