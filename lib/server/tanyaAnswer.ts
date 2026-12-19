@@ -7,11 +7,30 @@ import { IlmuAnswerSchema, type TanyaAnswer, type TanyaAnswerRequest } from '@/l
 import { chatWithRepair, type ChatFn, type ChatMessage, type JsonFormat } from './ilmu';
 import { resolveCitations, resolveVideos, routesFor, toSourceRef, type Catalog, type CatalogSource, type CatalogVideo } from './resolver';
 import { candidateVideos, findFaq, questionTopics, retrieve } from './retriever';
-import { validateIlmuAnswer } from './validator';
+import { parseJson, validateIlmuAnswer, type Checked } from './validator';
 
 export const ANSWER_TIMEOUT_MS = 20_000;   // 04 §5: one budget for the first try and the repair retry
 
 const FORMAT: JsonFormat = { name: 'tanya_answer', schema: z.toJSONSchema(IlmuAnswerSchema) as Record<string, unknown> };
+const GeneralSchema = z.object({ answer: z.string().trim().min(1).max(4000) });
+const GENERAL_FORMAT: JsonFormat = { name: 'tanya_general', schema: z.toJSONSchema(GeneralSchema) as Record<string, unknown> };
+
+function generalMessages(req: TanyaAnswerRequest): ChatMessage[] {
+  const system = [
+    'You are Tanya, a gentle assistant for Muslims in Malaysia. No verified source excerpt covers this question, so answer from general, mainstream Islamic knowledge (Shafi\'i practice is common in Malaysia).',
+    `Reply with one JSON object {"answer": "..."}. Write the answer in ${LANGUAGE_NAME[req.answerLanguage]} as plain text: no markdown, no URLs, at most about 150 words.`,
+    'Be helpful and encouraging. Where scholars differ, say so briefly. Do not issue a ruling on the user\'s own personal case and do not invent quotations, hadith numbers or sources.',
+    'End with one short line suggesting they confirm with an ustaz or the state mufti office.',
+  ].join('\n');
+  return [{ role: 'system', content: system }, ...req.context.map((t): ChatMessage => ({ role: t.role, content: t.text })), { role: 'user', content: req.question }];
+}
+
+function validateGeneral(raw: string): Checked<string> {
+  const json = parseJson(raw);
+  if (!json.ok) return json;
+  const parsed = GeneralSchema.safeParse(json.value);
+  return parsed.success ? { ok: true, value: parsed.data.answer } : { ok: false, problem: 'expected {"answer": string}' };
+}
 const LANGUAGE_NAME: Record<Lang, string> = { ms: 'Bahasa Melayu', en: 'English' };
 
 type LimitationReason = Extract<TanyaAnswer, { status: 'limitation' }>['reason'];
@@ -60,11 +79,21 @@ export async function answerTanya(req: TanyaAnswerRequest, catalog: Catalog, cha
   const lang = req.answerLanguage;
   const hits = retrieve(req.question, catalog);
   const topics = questionTopics(req.question, hits, catalog);
-  if (hits.length === 0) return { ok: true, value: fallback(messageId, 'insufficient_evidence', topics, catalog, lang) };
+  const signal = AbortSignal.timeout(timeoutMs);   // one budget for every model call in this request
+
+  // Nothing in the catalog answers it: a verified FAQ first, else a labelled general AI answer, else the limitation.
+  async function unverified(): Promise<AnswerOutcome> {
+    const faq = fallback(messageId, 'insufficient_evidence', topics, catalog, lang);
+    if (faq.status === 'faq') return { ok: true, value: faq };
+    const g = await chatWithRepair(chat, generalMessages(req), GENERAL_FORMAT, signal, validateGeneral);
+    if (g.ok) return { ok: true, value: { status: 'general', messageId, label: 'AI-general', text: g.value, routes: routesFor(topics, catalog), reportIssue: true } };
+    return g.category === 'rate_limited' ? { ok: false, category: 'rate_limited' } : { ok: true, value: faq };
+  }
+  if (hits.length === 0) return unverified();
 
   const videos = candidateVideos(topics, catalog);
   const allowed = { sources: new Set(hits.map((s) => s.sourceId)), videos: new Set(videos.map((v) => v.videoId)) };
-  const result = await chatWithRepair(chat, buildMessages(req, hits, videos), FORMAT, AbortSignal.timeout(timeoutMs), (raw) => validateIlmuAnswer(raw, allowed));
+  const result = await chatWithRepair(chat, buildMessages(req, hits, videos), FORMAT, signal, (raw) => validateIlmuAnswer(raw, allowed));
 
   if (!result.ok) {
     if (result.category === 'rate_limited') return { ok: false, category: 'rate_limited' };
@@ -75,6 +104,7 @@ export async function answerTanya(req: TanyaAnswerRequest, catalog: Catalog, cha
   const a = result.value;
   if (a.status === 'personal_ruling') return { ok: true, value: fallback(messageId, 'personal_ruling', topics, catalog, lang) };
   // shortcut: out_of_scope has no limitation reason in the contract yet, so it shows as insufficient_evidence (request to T0).
+  if (a.status === 'insufficient_evidence') return unverified();
   if (a.status !== 'answered') return { ok: true, value: fallback(messageId, 'insufficient_evidence', topics, catalog, lang) };
 
   const citations = resolveCitations(a.claimSourceIds, catalog, lang);

@@ -1,0 +1,17 @@
+{
+  "content": {
+    "busy": [
+      {
+        "weekday": 1,
+        "start": "12:00",
+        "end": "14:00"
+      },
+      {
+        "weekday": 2,
+        "start": "08:00",
+        "end": "10:00"
+      }
+    ],
+    "unclearCells": []
+  }
+}

@@ -10,6 +10,8 @@ export interface ConsultationRouteRef { routeId: string; name: string; url: stri
 
 export type TanyaAnswer =
   | { status: 'answered'; messageId: string; label: 'AI-assisted'; text: string; citations: Citation[]; authority?: { jurisdiction: string; note: string }; videos: ClipRef[]; reportIssue: true }
+  // No catalog source covers the question: a plain AI answer, labelled unverified, with consultation routes.
+  | { status: 'general'; messageId: string; label: 'AI-general'; text: string; routes: ConsultationRouteRef[]; reportIssue: true }
   | { status: 'faq'; messageId: string; faq: { faqId: string; question: string; answer: string; citations: Citation[] }; reportIssue: true }
   | { status: 'limitation'; messageId: string; reason: 'insufficient_evidence' | 'personal_ruling' | 'provider_unavailable' | 'invalid_output'; routes: ConsultationRouteRef[]; reportIssue: true };
 

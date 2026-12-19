@@ -3,8 +3,10 @@
 import 'server-only';
 import OpenAI, { APIConnectionTimeoutError, APIUserAbortError, RateLimitError } from 'openai';
 
-export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
-export interface JsonFormat { name: 'tanya_answer' | 'qada_parse'; schema: Record<string, unknown> }
+// Image parts are user-only and used by the Nebius vision model (Tanya journey timetable).
+export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+export type ChatMessage = { role: 'system' | 'assistant'; content: string } | { role: 'user'; content: string | ContentPart[] };
+export interface JsonFormat { name: 'tanya_answer' | 'tanya_general' | 'qada_parse' | 'journey_history' | 'journey_routine'; schema: Record<string, unknown> }
 /** Returns the raw message content; throws IlmuError. */
 export type ChatFn = (messages: ChatMessage[], format: JsonFormat, signal: AbortSignal) => Promise<string>;
 export type IlmuFailure = 'provider_timeout' | 'provider_unavailable' | 'rate_limited';

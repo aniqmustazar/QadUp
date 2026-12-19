@@ -6,7 +6,7 @@ import { classify, type ChatFn } from './ilmu';
 
 let client: OpenAI | null = null;
 const nebius = () => client ??= new OpenAI({
-  baseURL: 'https://api.tokenfactory.us-north1.nebius.com/v1/',
+  baseURL: process.env.NEBIUS_BASE_URL || 'https://api.tokenfactory.us-north1.nebius.com/v1/',
   apiKey: process.env.NEBIUS_API_KEY,
   maxRetries: 0,   // the caller owns the single repair retry and the 20 s budget
 });
