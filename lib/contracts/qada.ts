@@ -64,8 +64,13 @@ export interface QadaPlanSummary {
   forecast: Forecast; partial: boolean;
 }
 
-export interface LogCompletionInput { completionId: string; prayer: PrayerType; source: 'guide' | 'logPrayer' | 'reminder' | 'makeOneUpNow' }
+// count: prayers in one entry (batch), 1..remaining. Entries saved before batches have no count and mean 1.
+export interface LogCompletionInput { completionId: string; prayer: PrayerType; source: 'guide' | 'logPrayer' | 'reminder' | 'makeOneUpNow'; count?: number }
 export interface QadaLogEntry extends LogCompletionInput { localDate: string; recordedAt: string; state: 'active' | 'undone' }
+export const entryCount = (e: Pick<QadaLogEntry, 'count'>) => e.count ?? 1;
+
+/** Prayers that can be logged now: a confirmed target above 0 with some left (the db layer enforces the same rule). */
+export const loggablePrayers = (remaining: Record<PrayerType, number | null>) => PRAYERS.filter((p) => (remaining[p] ?? 0) > 0);
 
 export type TodayState = (
   | { kind: 'setup' }

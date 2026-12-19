@@ -3,11 +3,11 @@
 import 'server-only';
 import { z } from 'zod';
 import { LocalDateSchema } from '@/lib/contracts/common';
-import { ParseProposalSchema, PRAYERS, PrayerTypeSchema, type ParseProposal } from '@/lib/contracts/qada';
+import { ParseProposalSchema, PRAYERS, PrayerTypeSchema, type ParseProposal, type PrayerType } from '@/lib/contracts/qada';
 import { chatWithRepair, type ChatFn, type AiFailure, type JsonFormat } from './ai';
 import { parseJson, type Checked } from './validator';
 
-export const PARSE_TIMEOUT_MS = 20_000;
+export const PARSE_TIMEOUT_MS = 12_000; // without reasoning a parse takes ~1 s; a hung call falls back to manual entry
 
 // A calendar-valid date (2027-02-30 is rejected), so bad dates trigger the repair retry, not a silent fix.
 const RealDate = LocalDateSchema.refine((d) => new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d, 'not a calendar date');
@@ -26,7 +26,8 @@ const AiProposalSchema = z.object({
   ambiguities: z.array(z.object({ field: z.string().max(60), phrase: z.string().max(200), question: z.string().max(300) })).max(10),
 });
 
-const FORMAT: JsonFormat = { name: 'qada_parse', schema: z.toJSONSchema(AiProposalSchema) as Record<string, unknown> };
+// Measured replies are ~150–300 tokens; 1000 leaves room for 10 periods and still bounds a runaway reply.
+const FORMAT: JsonFormat = { name: 'qada_parse', schema: z.toJSONSchema(AiProposalSchema) as Record<string, unknown>, maxTokens: 1000 };
 
 export function validateProposal(raw: string): Checked<ParseProposal> {
   const json = parseJson(raw);
@@ -49,7 +50,30 @@ function systemPrompt(today: string): string {
   ].join('\n');
 }
 
+const NAMES: Record<string, PrayerType> = {
+  subuh: 'subuh', suboh: 'subuh', fajr: 'subuh', zohor: 'zohor', zuhur: 'zohor', zuhr: 'zohor', dhuhr: 'zohor',
+  asar: 'asar', asr: 'asar', maghrib: 'maghrib', isyak: 'isyak', isya: 'isyak', isha: 'isyak',
+};
+
+/**
+ * Plain counts only ("Subuh 30, Zohor 20", "30 subuh dan 20 isyak") are read here, with no AI call.
+ * Anything else (periods, "selalu", "kadang-kadang", a repeated prayer) returns null and goes to the AI.
+ */
+export function localCounts(text: string): ParseProposal | null {
+  const parts = text.toLowerCase().trim().replace(/[.!]+$/, '').split(/\s*(?:,|;|&|\+|\bdan\b|\band\b)\s*/).filter(Boolean);
+  const quickCounts: Partial<Record<PrayerType, number>> = {};
+  for (const part of parts) {
+    const m = part.match(/^(?:solat\s+)?(?:([a-z]+)\s+(\d{1,5})|(\d{1,5})\s+([a-z]+))(?:\s+(?:kali|times|waktu))?$/);
+    const prayer = m ? NAMES[m[1] ?? m[4]] : undefined;
+    if (!m || !prayer || prayer in quickCounts) return null;
+    quickCounts[prayer] = Number(m[2] ?? m[3]);
+  }
+  return parts.length ? { periods: [], quickCounts, ambiguities: [] } : null;
+}
+
 export async function parseQadaDescription(text: string, today: string, chat: ChatFn, timeoutMs = PARSE_TIMEOUT_MS):
   Promise<{ ok: true; value: ParseProposal } | { ok: false; category: AiFailure | 'provider_invalid_output' }> {
+  const local = localCounts(text);
+  if (local) return { ok: true, value: local };
   return chatWithRepair(chat, [{ role: 'system', content: systemPrompt(today) }, { role: 'user', content: text }], FORMAT, AbortSignal.timeout(timeoutMs), validateProposal);
 }

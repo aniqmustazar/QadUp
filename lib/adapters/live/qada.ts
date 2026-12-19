@@ -22,6 +22,10 @@ const fail = (category: AppError['category'], messageKey: string, retryable = fa
 function localError(e: unknown): Result<never> {
   if (e instanceof planRepo.StaleRevisionError) return fail('stale_revision', 'error.staleRevision', true);
   if (e instanceof logRepo.LogNotFoundError) return fail('not_found', 'error.notFound');
+  if (e instanceof logRepo.NotLoggableError) {
+    const key = { no_plan: 'error.noPlan', not_in_plan: 'error.notInPlan', nothing_remaining: 'error.nothingRemaining', over_remaining: 'error.overRemaining' }[e.reason];
+    return fail(e.reason === 'no_plan' || e.reason === 'not_in_plan' ? 'not_in_plan' : 'nothing_remaining', key);
+  }
   if ((e as DOMException)?.name === 'QuotaExceededError') return fail('local_quota_exceeded', 'error.localQuotaExceeded');
   return fail('local_write_failed', 'error.localWriteFailed', true);
 }

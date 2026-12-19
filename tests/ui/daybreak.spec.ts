@@ -10,10 +10,10 @@ test('Today keeps partial progress and a failed prayer log can be retried and un
   await page.goto(`${origin}/preview/today?scenario=log-write-fails`);
   await page.getByRole('navigation').getByRole('button', { name: 'Log a prayer' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Subuh' }).click();
-  await page.getByRole('button', { name: 'I have completed this prayer' }).click();
+  await page.getByRole('button', { name: 'Log 1 Subuh' }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Couldn’t save');
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(page.getByRole('dialog').getByText('Prayer recorded.')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('1 Subuh recorded.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('dialog').getByText('Entry undone.')).toBeVisible();
   await page.keyboard.press('Escape');

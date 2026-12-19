@@ -6,9 +6,12 @@ import { currentPrayer } from '@/lib/qada/progress';
 import { useQada, useSunnah } from '@/lib/ports/context';
 import { SuggestionCard } from '@/components/qada/SuggestionCard';
 import { CompletionSheet } from '@/components/qada/CompletionSheet';
+import { Icon } from '@/components/shell/navigation-icons';
 import { Panel, PortError, prayerNames, rakaat, useDaybreak, usePortResult } from '@/components/ui/Daybreak';
 
-export function PlanProgress({ plan, detailed = false }: { plan: QadaPlanSummary; detailed?: boolean }) {
+const inPlan = (plan: QadaPlanSummary, prayer: PrayerType) => (plan.targets[prayer].value ?? 0) > 0;
+
+export function PlanProgress({ plan, detailed = false, onMenu }: { plan: QadaPlanSummary; detailed?: boolean; onMenu?: () => void }) {
   const { t, lang, navigate } = useDaybreak();
   const known = PRAYERS.filter((prayer) => plan.targets[prayer].status === 'confirmed');
   const total = known.reduce((sum, prayer) => sum + (plan.targets[prayer].value ?? 0), 0);
@@ -17,7 +20,8 @@ export function PlanProgress({ plan, detailed = false }: { plan: QadaPlanSummary
   const allLogged = PRAYERS.reduce((sum, prayer) => sum + plan.activeCount[prayer], 0);
   const percent = total > 0 ? Math.min(100, Math.round((total - left) / total * 100)) : 100;
   return <Panel>
-    <div className="db-row"><h2>{t('progress')}</h2>{!detailed && <button onClick={() => navigate('qada')}>{t('details')} ›</button>}</div>
+    <div className="db-row"><h2>{t('progress')}</h2>{!detailed && <button onClick={() => navigate('qada')}>{t('details')} ›</button>}
+      {onMenu && <button className="db-round" aria-label={t('planActions')} aria-haspopup="dialog" onClick={onMenu}><Icon name="more" /></button>}</div>
     {known.length === 0 ? <p>{t('allUnknown')} · {allLogged} {t('logged')}</p> : <>
       <div className="db-row">
         <span className="db-dial" style={{ '--completion': percent } as CSSProperties}>{percent}%</span>
@@ -27,9 +31,11 @@ export function PlanProgress({ plan, detailed = false }: { plan: QadaPlanSummary
       </div>
       {plan.partial && <span className="db-tag">{t('confirmedPortion')}</span>}
     </>}
-    {detailed && PRAYERS.map((prayer) => <div className="db-row db-item" key={prayer}>
-      <strong>{prayerNames[prayer]}</strong><span>{plan.remaining[prayer] === null ? t('unknown') : `${plan.remaining[prayer]} ${t('left')}`}</span>
+    {detailed && PRAYERS.filter((prayer) => inPlan(plan, prayer)).map((prayer) => <div className="db-row db-item" key={prayer}>
+      <strong>{prayerNames[prayer]}</strong><span>{plan.remaining[prayer]} {t('left')}</span>
     </div>)}
+    {detailed && PRAYERS.some((prayer) => !inPlan(plan, prayer)) && <p className="db-muted">
+      {t('notInPlanList').replace('{prayers}', PRAYERS.filter((prayer) => !inPlan(plan, prayer)).map((prayer) => prayerNames[prayer]).join(', '))}</p>}
     {plan.forecast.kind === 'date' && <p>{t('estimatedFinish')} {new Intl.DateTimeFormat(lang === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(plan.forecast.finishDate))}</p>}
     {plan.forecast.kind === 'pace' && <p>{plan.forecast.scheduledDays} {t('scheduledDays')}</p>}
   </Panel>;
@@ -60,15 +66,18 @@ export function TodayScreen({ openGuide, dateLabel, arrival, reminderPreview = t
     {state && <div className="db-grid">
       <Panel className="db-hero">
         <span className="db-tag">{t(state.kind === 'setup' ? 'welcome' : state.kind === 'targetReached' ? 'progress' : 'nextQada')}</span>
-        <h2>{prayer ? prayerNames[prayer] : t(state.kind === 'setup' ? 'startRemember' :
-          state.kind === 'targetReached' ? state.unknownPrayers.length ? 'confirmedReached' : 'targetReached' : 'chooseNext')}</h2>
-        <p>{prayer ? `${rakaat[prayer]} ${t('rakaat')}` : state.kind === 'targetReached' && state.unknownPrayers.length
-          ? `${t('unknown')}: ${state.unknownPrayers.map((item) => prayerNames[item]).join(', ')}` : t('todayNote')}</p>
-        {(() => {
-          const guide = state.currentPrayer ?? currentPrayer(null, new Date());
-          return <a href={`/qada/guide/${guide}`} onClick={(event) => { event.preventDefault(); openGuide(guide); }}>
-            {t('learnGuide').replace('{prayer}', prayerNames[guide])}</a>;
-        })()}
+        <div className="db-hero-title">
+          <h2>{prayer ? prayerNames[prayer] : t(state.kind === 'setup' ? 'startRemember' :
+            state.kind === 'targetReached' ? state.unknownPrayers.length ? 'confirmedReached' : 'targetReached' : 'chooseNext')}</h2>
+          <p>{prayer ? `${rakaat[prayer]} ${t('rakaat')}` : state.kind === 'targetReached' && state.unknownPrayers.length
+            ? t('notInPlanList').replace('{prayers}', state.unknownPrayers.map((item) => prayerNames[item]).join(', ')) : t('todayNote')}</p>
+          {(() => {
+            // Same prayer as "Next qada"; without one, the prayer of the hour.
+            const guide = prayer ?? state.currentPrayer ?? currentPrayer(null, new Date());
+            return <a href={`/qada/guide/${guide}`} onClick={(event) => { event.preventDefault(); openGuide(guide); }}>
+              {t('learnGuide').replace('{prayer}', prayerNames[guide])}</a>;
+          })()}
+        </div>
         <button className="db-primary" onClick={() => state.kind === 'active' ? setLogging(true) : navigate('qada')}>
           {t(state.kind === 'active' ? 'logPrayer' : state.kind === 'setup' ? 'createPlan' : 'details')} →
         </button>

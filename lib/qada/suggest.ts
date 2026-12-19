@@ -1,5 +1,5 @@
 // Suggestion card: up to 3 next steps from the plan and log, computed on the device. Pure; the UI words them.
-import { PRAYERS, type PrayerType, type QadaLogEntry, type QadaPlanSummary } from '@/lib/contracts/qada';
+import { PRAYERS, entryCount, type PrayerType, type QadaLogEntry, type QadaPlanSummary } from '@/lib/contracts/qada';
 import { dayNumber } from '@/lib/clock';
 
 export type Suggestion =
@@ -26,7 +26,7 @@ export function suggest(plan: QadaPlanSummary, logs: QadaLogEntry[], current: Pr
   else if (active.length && streak === 0) out.push({ key: 'sugRestart' });
 
   const left = open.reduce((sum, p) => sum + plan.remaining[p]!, 0);
-  const recent = active.filter((l) => t - dayNumber(l.localDate) < 14).length;   // pace over the last 14 days
+  const recent = active.filter((l) => t - dayNumber(l.localDate) < 14).reduce((n, l) => n + entryCount(l), 0);   // pace over the last 14 days
   if (left > 0 && recent > 0) out.push({ key: 'sugPace', months: Math.max(1, Math.round(left / (recent / 14) / 30)) });
   return out.slice(0, 3);
 }

@@ -29,4 +29,20 @@ describe('nebiusChat', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: { message: 'down' } }, { status: 503 })));
     await expect((await load())(msgs, format, signal)).rejects.toMatchObject({ category: 'provider_unavailable' });
   });
+  it('qada parse: thinking off and capped tokens; NEBIUS_TEXT_MODEL for text, NEBIUS_MODEL for images', async () => {
+    vi.stubEnv('NEBIUS_TEXT_MODEL', 'text-model');
+    const fetch = vi.fn(async () => reply('{}'));
+    vi.stubGlobal('fetch', fetch);
+    const chat = await load();
+    await chat(msgs, { ...format, maxTokens: 1000 }, signal);
+    await chat([{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:' } }] }], { name: 'journey_routine', schema: {} }, signal);
+    const [text, image] = fetch.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string));
+    expect(text).toMatchObject({ model: 'text-model', max_tokens: 1000, chat_template_kwargs: { enable_thinking: false } });
+    expect(image.model).toBe('nvidia/Nemotron-3.5-Super-VL');
+    expect(image).not.toHaveProperty('chat_template_kwargs');
+  });
+  it('NEBIUS_TEXT_MODEL unset falls back to NEBIUS_MODEL', async () => {
+    vi.stubEnv('NEBIUS_MODEL', 'vision-model');
+    expect((await import('@/lib/server/nebius')).modelFor(msgs)).toBe('vision-model');
+  });
 });

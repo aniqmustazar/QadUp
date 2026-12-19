@@ -1,5 +1,5 @@
 // QAD-08: completion log keyed by completionId (ADR-04). Entries are never hard-deleted here (plan delete clears them in planRepo).
-import { PRAYERS, type LogCompletionInput, type PrayerType, type QadaLogEntry } from '@/lib/contracts/qada';
+import { PRAYERS, entryCount, type LogCompletionInput, type PrayerType, type QadaLogEntry } from '@/lib/contracts/qada';
 import { localDate } from '@/lib/clock';
 import { openQadUpDb } from './open';
 import { PLAN_KEY } from './schema';
@@ -8,15 +8,33 @@ export class LogNotFoundError extends Error {
   constructor() { super('not_found'); this.name = 'LogNotFoundError'; }
 }
 
-/** One entry per completionId: a repeat `add` is `alreadySaved`. A met override is cleared in the same transaction. */
+/** The plan refuses this log: no plan, prayer not in it, or more than what is left. */
+export class NotLoggableError extends Error {
+  constructor(readonly reason: 'no_plan' | 'not_in_plan' | 'nothing_remaining' | 'over_remaining') { super(reason); this.name = 'NotLoggableError'; }
+}
+
+/**
+ * One entry per completionId: a repeat `add` is `alreadySaved`. The prayer must have a confirmed target above 0 and
+ * `count` (default 1) must not exceed what is left; checked in the same transaction as the write. A met override is cleared.
+ */
 export async function add(input: LogCompletionInput, now: Date): Promise<'saved' | 'alreadySaved'> {
   const tx = (await openQadUpDb()).transaction(['qadaLog', 'qadaPlan'], 'readwrite');
   try {
     const { completionId, prayer, source } = input; // copy only known fields into the record
-    await tx.objectStore('qadaLog').add({ completionId, prayer, source, localDate: localDate(now), recordedAt: now.toISOString(), state: 'active' });
+    const count = input.count ?? 1;
+    const log = tx.objectStore('qadaLog');
+    if (await log.get(completionId)) { await tx.done; return 'alreadySaved'; } // a retry after success stays idempotent
     const plans = tx.objectStore('qadaPlan');
     const plan = await plans.get(PLAN_KEY);
-    if (plan?.schedule.nextOverride === prayer) {
+    const target = plan?.targets[prayer];
+    if (!plan || !target) throw new NotLoggableError('no_plan');
+    if (target.status !== 'confirmed' || target.value === 0) throw new NotLoggableError('not_in_plan');
+    const done = (await log.index('byPrayerState').getAll([prayer, 'active'])).reduce((n, e) => n + entryCount(e), 0);
+    const left = Math.max(target.value - done, 0);
+    if (left === 0) throw new NotLoggableError('nothing_remaining');
+    if (!Number.isInteger(count) || count < 1 || count > left) throw new NotLoggableError('over_remaining');
+    await log.add({ completionId, prayer, source, count, localDate: localDate(now), recordedAt: now.toISOString(), state: 'active' });
+    if (plan.schedule.nextOverride === prayer) {
       await plans.put({ ...plan, schedule: { ...plan.schedule, nextOverride: null } }, PLAN_KEY);
     }
     await tx.done; // progress recomputes only after commit
@@ -38,10 +56,11 @@ export async function undo(completionId: string, now: Date): Promise<'undone' | 
   return 'undone';
 }
 
-/** Active entries per prayer from the byPrayerState index, independent of log length. */
+/** Active prayers per type (sum of entry counts) from the byPrayerState index. */
 export async function activeCounts(): Promise<Record<PrayerType, number>> {
   const db = await openQadUpDb();
-  const counts = await Promise.all(PRAYERS.map((p) => db.countFromIndex('qadaLog', 'byPrayerState', [p, 'active'])));
+  const counts = await Promise.all(PRAYERS.map(async (p) =>
+    (await db.getAllFromIndex('qadaLog', 'byPrayerState', [p, 'active'])).reduce((n, e) => n + entryCount(e), 0)));
   return Object.fromEntries(PRAYERS.map((p, i) => [p, counts[i]])) as Record<PrayerType, number>;
 }
 

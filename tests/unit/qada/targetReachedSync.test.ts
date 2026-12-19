@@ -11,6 +11,7 @@ const s = vi.hoisted(() => ({
 vi.mock('@/lib/db/planRepo', () => ({ get: async () => s.plan, remove: async () => { s.plan = undefined; }, StaleRevisionError: class extends Error {} }));
 vi.mock('@/lib/db/logRepo', () => ({
   LogNotFoundError: class extends Error {},
+  NotLoggableError: class extends Error {},
   activeCounts: async () => s.counts,
   add: async () => { s.counts.subuh++; return 'saved'; },
   undo: async () => { s.counts.subuh--; return 'undone'; },

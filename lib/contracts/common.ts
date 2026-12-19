@@ -8,7 +8,8 @@ export type ErrorCategory =
   | 'validation_failed' | 'consent_required' | 'payload_too_large' | 'unsupported_media'
   | 'rate_limited' | 'unauthorized' | 'not_found' | 'stale_revision' | 'coverage_unavailable'
   | 'provider_timeout' | 'provider_unavailable' | 'provider_invalid_output' | 'internal'
-  | 'local_write_failed' | 'local_quota_exceeded' | 'overlap_unresolved' | 'ambiguity_unresolved';
+  | 'local_write_failed' | 'local_quota_exceeded' | 'overlap_unresolved' | 'ambiguity_unresolved'
+  | 'not_in_plan' | 'nothing_remaining';   // local: logCompletion refused by the plan
 
 export interface AppError { category: ErrorCategory; retryable: boolean; messageKey: string; retryAfterSec?: number }
 export type Result<T> = { ok: true; value: T } | { ok: false; error: AppError };

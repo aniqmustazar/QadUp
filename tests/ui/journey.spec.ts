@@ -55,7 +55,7 @@ test('Tanya My Journey: question → 936 estimate → typed routine → Monday f
   await expect(page.getByText('0 / 936')).toBeVisible();
   await expect(page.getByText('Next reminder')).toBeVisible();
   await page.goto(`${origin}/qada/history`);
-  await expect(page.getByText('Nothing has been recorded yet.')).toBeVisible();   // nothing logged by the flow
+  await expect(page.getByText('Nothing logged yet', { exact: false })).toBeVisible();   // nothing logged by the flow
   expect(errors).toEqual([]);
 });
 
