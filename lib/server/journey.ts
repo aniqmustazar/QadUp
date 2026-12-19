@@ -8,11 +8,11 @@ import { PRAYERS } from '@/lib/contracts/qada';
 import en from '@/lib/i18n/en.json';
 import ms from '@/lib/i18n/ms.json';
 import { weeksOf } from '@/lib/qada/journey';
-import { chatWithRepair, type ChatFn, type ChatMessage, type ContentPart, type IlmuFailure, type JsonFormat } from './ilmu';
+import { chatWithRepair, type ChatFn, type ChatMessage, type ContentPart, type AiFailure, type JsonFormat } from './ai';
 import { parseJson, type Checked } from './validator';
 
 export const JOURNEY_TIMEOUT_MS = 25_000;
-type Outcome<T> = { ok: true; value: T } | { ok: false; category: IlmuFailure | 'provider_invalid_output' };
+type Outcome<T> = { ok: true; value: T } | { ok: false; category: AiFailure | 'provider_invalid_output' };
 
 const HISTORY_FORMAT: JsonFormat = { name: 'journey_history', schema: z.toJSONSchema(HistoryExtractSchema) as Record<string, unknown> };
 const ROUTINE_FORMAT: JsonFormat = { name: 'journey_routine', schema: z.toJSONSchema(RoutineSchema, { io: 'input' }) as Record<string, unknown> };

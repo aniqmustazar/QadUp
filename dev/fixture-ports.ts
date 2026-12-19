@@ -157,7 +157,7 @@ export function createFixturePorts(scenario: string, preferred: Lang, latency: n
       loadToday: () => act(() => scenario === 'read-error' ? fail('local_write_failed') :
         ok(todayState(plan, counts(), logs.find((item) => item.state === 'active')?.prayer ?? null, activeTimetable(), now))),
       estimate,
-      parseDescription: () => act(() => scenario === 'assisted-ilmu-down' ? fail('provider_unavailable') :
+      parseDescription: () => act(() => scenario === 'assisted-ai-down' ? fail('provider_unavailable') :
         ok({ periods: [], quickCounts: { subuh: 10, isyak: 4 }, ambiguities: [{ field: 'subuh', phrase: 'two weeks', question: 'Confirm weekday coverage.' }] })),
       confirmQadaPlan: (draft) => act(() => {
         if (estimateFails) { estimateFails = false; return fail(scenario === 'stale-revision' ? 'stale_revision' : 'local_write_failed'); }
@@ -209,10 +209,15 @@ export function createFixturePorts(scenario: string, preferred: Lang, latency: n
       journeyRoutine: () => act(() => ok({ busy: [{ weekday: 1, start: '12:00', end: '14:00' }, { weekday: 2, start: '08:00', end: '10:00' }], unclearCells: [] })),
       getSavePreference: async () => save,
       setTanyaSavePreference: (value) => act(() => { save = value; return ok(undefined); }),
-      startRecording: () => act(() => scenario === 'mic-denied' ? fail('unauthorized', false) : ok(undefined)),
-      stopRecording: () => act(() => scenario === 'too-large' ? fail('payload_too_large', false) : ok(new Blob())),
-      cancelRecording: () => {},
-      transcribe: () => act(() => ok({ transcript: lang === 'en' ? 'How do I start a qada plan?' : 'Bagaimana saya mulakan pelan qada?', detectedLanguage: lang })),
+      speechSupported: () => scenario !== 'no-speech',
+      listen: (_, onText) => act(() => {
+        if (scenario === 'mic-denied') return fail('unauthorized', false);
+        const text = lang === 'en' ? 'How do I start a qada plan?' : 'Bagaimana saya mulakan pelan qada?';
+        onText(text);
+        return ok(text);
+      }),
+      stopListening: () => {},
+      cancelListening: () => {},
       ask: (input) => act(() => {
         if (askFails) { askFails = false; return fail('provider_timeout'); }
         const answer = answerFor(input.messageId, input.answerLanguage);

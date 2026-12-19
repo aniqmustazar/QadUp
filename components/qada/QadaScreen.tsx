@@ -120,7 +120,7 @@ export function QadaScreen({ openGuide, start = 'overview', example }: {
   const schedule = usePortResult(reminders.getReminderState).result;
   const state = today.result?.ok ? today.result.value : undefined;
   const plan = state && state.kind !== 'setup' ? state.plan : undefined;
-  const [mode, setMode] = useState<Mode>(() => example === 'empty-form' ? 'counts' : ['five-years-all', 'five-years-minus-ten', 'leap-range', 'overlap-subuh'].includes(example ?? '') ? 'review' : example === 'assisted-proposal' || example === 'assisted-ilmu-down' ? 'assisted' : start);
+  const [mode, setMode] = useState<Mode>(() => example === 'empty-form' ? 'counts' : ['five-years-all', 'five-years-minus-ten', 'leap-range', 'overlap-subuh'].includes(example ?? '') ? 'review' : example === 'assisted-proposal' || example === 'assisted-ai-down' ? 'assisted' : start);
   const [entries, setEntries] = useState<EstimateEntry[]>(() => {
     if (example === 'overlap-subuh') {
       const dated: Period = { ...defaultPeriod, mode: 'dates', from: '2026-12-01', to: '2026-12-14', prayers: ['subuh'] };

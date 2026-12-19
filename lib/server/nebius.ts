@@ -2,7 +2,7 @@
 // Never log question text or model output here (06 §11).
 import 'server-only';
 import OpenAI from 'openai';
-import { classify, type ChatFn } from './ilmu';
+import { classify, type ChatFn } from './ai';
 
 let client: OpenAI | null = null;
 const nebius = () => client ??= new OpenAI({

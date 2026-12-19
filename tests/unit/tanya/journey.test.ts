@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChatFn } from '@/lib/server/ilmu';
+import type { ChatFn } from '@/lib/server/ai';
 import { extractHistory, extractRoutine } from '@/lib/server/journey';
 import { POST } from '@/app/api/tanya/journey/route';
 
@@ -14,7 +14,7 @@ vi.mock('@/lib/server/guard', async () => {
   };
 });
 const ai = vi.hoisted(() => ({ chat: vi.fn() }));
-vi.mock('@/lib/server/ai', () => ({ aiChat: ai.chat }));
+vi.mock('@/lib/server/ai', async (original) => ({ ...await original<object>(), aiChat: ai.chat }));
 
 const none = { subuh: null, zohor: null, asar: null, maghrib: null, isyak: null };
 const history = (over: object) => JSON.stringify({ periodLabel: 'Tingkatan 1–3', period: { years: 3, months: null, weeks: null }, missedPerWeek: none, needsConfirmation: true, questions: [], ...over });
@@ -58,8 +58,8 @@ describe('POST /api/tanya/journey', () => {
     expect(ai.chat).not.toHaveBeenCalled();
   });
   it('model failure → error category (the client keeps its draft)', async () => {
-    const { IlmuError } = await import('@/lib/server/ilmu');
-    const chat: ChatFn = async () => { throw new IlmuError('provider_timeout'); };
+    const { AiError } = await import('@/lib/server/ai');
+    const chat: ChatFn = async () => { throw new AiError('provider_timeout'); };
     expect(await extractHistory([{ role: 'user', text: 'hi' }], 'en', chat)).toEqual({ ok: false, category: 'provider_timeout' });
   });
 });

@@ -7,8 +7,8 @@ import * as chatRepo from '@/lib/db/chatRepo';
 import * as prefsRepo from '@/lib/db/prefsRepo';
 import type { TanyaMessageRecord, TanyaThreadRecord } from '@/lib/db/schema';
 import type { TanyaPort } from '@/lib/ports';
-import { appError, journeyHistory, journeyRoutine, postTanyaAnswer, postTranscribe } from '@/lib/tanya/api';
-import { cancelRecording, durationOf, startRecording, stopRecording } from '@/lib/tanya/recorder';
+import { appError, journeyHistory, journeyRoutine, postTanyaAnswer } from '@/lib/tanya/api';
+import { cancelListening, listen, speechSupported, stopListening } from '@/lib/tanya/speech';
 
 type Thread = { thread: TanyaThreadRecord; messages: TanyaMessageRecord[] };
 export interface TanyaThreadView { summary: TanyaThreadSummary; messages: TanyaMessageRecord[] }   // openThread value
@@ -90,16 +90,10 @@ export const tanyaPort: TanyaPort = {
     catch (e) { return localFailure(e); }
   },
 
-  startRecording,
-  stopRecording,
-  cancelRecording,
-
-  async transcribe(audio, consent) {
-    const durationSec = durationOf(audio);
-    if (consent !== true) return { ok: false, error: appError('consent_required') };
-    if (durationSec === undefined) return { ok: false, error: appError('validation_failed', 'error.recordingEmpty') };
-    return postTranscribe(audio, durationSec);
-  },
+  speechSupported,
+  listen,
+  stopListening,
+  cancelListening,
 
   async ask(input) {
     let loaded: Awaited<ReturnType<typeof loadThread>>;
