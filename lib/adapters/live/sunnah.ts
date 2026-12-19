@@ -8,9 +8,15 @@ import type { SunnahPort } from '@/lib/ports';
 import * as sunnah from '@/lib/sunnah';
 import catalog from '@/content/catalog/v1/sunnah-cards.json';
 
-// shortcut: only withdrawn cards are dropped here; the production gate on non-`verified` cards is T6's content lint
-// (build fails on them). Move the filter here if content ever ships without that lint.
-const cards: SunnahCard[] = (catalog as (SunnahCard & { status: string })[]).filter((c) => c.status !== 'withdrawn');
+type CatalogCard = SunnahCard & { status: 'verified' | 'pending' | 'withdrawn'; verifiedAt?: string | null; verifiedBy?: string | null };
+
+/** Decision (Aniq, 2026-12-19): pending cards are shown with a "pending review" label; only withdrawn ones are hidden. */
+export function catalogCards(raw: readonly CatalogCard[]): SunnahCard[] {
+  return raw.filter((c) => c.status !== 'withdrawn')
+    .map(({ status, verifiedAt: _a, verifiedBy: _b, ...card }) => ({ ...card, pendingReview: status !== 'verified' }));
+}
+
+const cards = catalogCards(catalog as CatalogCard[]);
 
 const UNDO_DEPTH = 10; // Proposed (SUN-02)
 let undoStack: { localDate: string; actions: sunnah.DeckAction[] } = { localDate: '', actions: [] };

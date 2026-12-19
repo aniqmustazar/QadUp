@@ -142,3 +142,16 @@ describe('rollover with a controlled clock (SUN-03)', () => {
     expect(msUntilNextLocalMidnight(new Date('2027-03-02T16:00:00Z'))).toBe(86_400_000);
   });
 });
+
+const { catalogCards } = await import('@/lib/adapters/live/sunnah');
+
+describe('catalogCards (Sunnah content decision)', () => {
+  const raw = (cardId: string, status: 'verified' | 'pending' | 'withdrawn') =>
+    ({ ...card(cardId, 5), status, verifiedAt: null, verifiedBy: null });
+
+  it('hides withdrawn cards, labels pending ones and strips catalog-only fields', () => {
+    const out = catalogCards([raw('v', 'verified'), raw('p', 'pending'), raw('w', 'withdrawn')]);
+    expect(out.map((c) => [c.cardId, c.pendingReview])).toEqual([['v', false], ['p', true]]);
+    expect(Object.keys(out[0])).not.toContain('status');
+  });
+});

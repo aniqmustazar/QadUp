@@ -19,7 +19,7 @@ export async function POST(req: Request, ctx: RouteContext<'/api/push/subscripti
     const slot = a.sub.settings.slots.find((s) => s.slotId === slotId);
     if (!slot) return errorResponse('validation_failed');
     const dueAt = new Date(Date.now() + minutes * 60_000);
-    const doc = { ...occurrenceDoc(id, slot, { localDate: localDate(dueAt), dueAt }, a.sub.settingsRevision, a.sub.settings.timetableVersion), kind: 'snooze' as const };
+    const doc = { ...occurrenceDoc(id, slot, { localDate: localDate(dueAt), dueAt, timetableVersion: null }, a.sub.settingsRevision), kind: 'snooze' as const };
     // Same slot snoozed to the same minute twice → same key, one notification.
     tx.set(db.collection('occurrences').doc(occurrenceKey(doc, localTime(dueAt).replace(':', ''))), doc);
     return Response.json({ dueAt: dueAt.toISOString() });

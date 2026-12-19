@@ -18,6 +18,12 @@ export function remaining(targets: Record<PrayerType, PrayerTarget>, counts: Cou
   })) as Record<PrayerType, number | null>;
 }
 
+/** At least one confirmed type and none of them has anything left (NAV-01 targetReached, ADR-15 reminders off). */
+export function targetReached(targets: Record<PrayerType, PrayerTarget>, counts: Counts): boolean {
+  const rem = Object.values(remaining(targets, counts));
+  return rem.some((r) => r !== null) && rem.every((r) => (r ?? 0) === 0);
+}
+
 /** ADR-20: walk local days over active non-prep slots; date while coverage holds, else pace, else none. */
 export function forecast(
   targets: Record<PrayerType, PrayerTarget>, counts: Counts,
@@ -94,8 +100,7 @@ export function todayState(plan: QadaPlanRecord | undefined, counts: Counts, las
   if (!plan && PRAYERS.every((p) => counts[p] === 0)) return { kind: 'setup' };
   const summary = planSummary(plan, counts, timetable, now);
   const unknownPrayers = PRAYERS.filter((p) => summary.remaining[p] === null);
-  const confirmedLeft = PRAYERS.some((p) => (summary.remaining[p] ?? 0) > 0);
-  if (unknownPrayers.length < PRAYERS.length && !confirmedLeft) return { kind: 'targetReached', plan: summary, unknownPrayers };
+  if (targetReached(summary.targets, counts)) return { kind: 'targetReached', plan: summary, unknownPrayers };
   return {
     kind: 'active',
     next: nextPrayer(summary.targets, counts, lastLogged, plan?.schedule.nextOverride ?? null),

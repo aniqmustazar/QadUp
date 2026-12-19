@@ -1,16 +1,22 @@
-// dispatchDueReminders core (04 §7, 06 §5, REM-04). Firestore and the push sender are injected for emulator tests.
+// dispatchDueReminders core (04 §7, 06 §5, REM-04), called by app/api/push/dispatch every minute.
+// Firestore and the push sender are injected for emulator tests.
 // Values are written as Date (Firestore stores Timestamps), so this file needs no firebase-admin value import.
 import type { DocumentReference, Firestore, QueryDocumentSnapshot, WriteBatch } from 'firebase-admin/firestore';
-import { localDate, localTime } from '../../lib/clock';
-import { isInQuietHours } from '../../lib/schedule';
-import { addDays, buildPayload, nextOccurrence, type OccurrenceDoc, type SnapshotFor, type SubscriptionDoc } from './occurrence';
+import { localDate, localTime } from '../clock';
+import { isInQuietHours } from '../schedule';
+import { addDay, buildPayload, nextDue, occurrenceDoc, occurrenceKey, type OccurrenceDoc, type SnapshotFor, type SubscriptionDoc } from './occurrences';
+
+interface Ts { toMillis(): number }
+/** An occurrence as read back: instants are Firestore Timestamps. */
+type StoredOccurrence = Omit<OccurrenceDoc, 'dueAt' | 'expiresAt' | 'leaseUntil' | 'sentAt'> & { dueAt: Ts; expiresAt: Ts; leaseUntil: Ts | null };
+type ActiveSub = SubscriptionDoc & Required<Pick<SubscriptionDoc, 'endpoint' | 'keys' | 'settings'>>;
 
 export const MAX_ATTEMPTS = 3;                               // ADR-05
 const TIME_BUDGET_MS = 50_000;                               // 06 §5: leftovers wait for the next minute
 const CONCURRENCY = 20;
 
 /** Resolves on 2xx. Rejects with `{ statusCode }` for provider errors; no statusCode means a network error. */
-export type SendPush = (sub: Pick<SubscriptionDoc, 'endpoint' | 'keys'>, payload: string) => Promise<{ statusCode: number }>;
+export type SendPush = (sub: Pick<ActiveSub, 'endpoint' | 'keys'>, payload: string) => Promise<{ statusCode: number }>;
 
 export interface DispatchDeps {
   db: Firestore; send: SendPush; snapshotFor: SnapshotFor; now: () => Date; runId: string;
@@ -43,7 +49,7 @@ async function handle(snap: QueryDocumentSnapshot, deps: DispatchDeps): Promise<
 
   // 1. Transactional claim: only one overlapping run moves pending/lapsed-claimed → claimed (QS-03, QS-04).
   const claim = await db.runTransaction(async (tx) => {
-    const o = (await tx.get(ref)).data() as OccurrenceDoc | undefined;
+    const o = (await tx.get(ref)).data() as StoredOccurrence | undefined;
     const t = now().getTime();
     if (!o || o.schemaVersion > 1) return { outcome: 'lost' as const };  // unknown newer schema: leave it (03 §10)
     const claimable = (o.status === 'pending' && o.dueAt.toMillis() <= t)
@@ -51,22 +57,24 @@ async function handle(snap: QueryDocumentSnapshot, deps: DispatchDeps): Promise<
     if (!claimable) return { outcome: 'lost' as const };
 
     const subRef = db.collection('subscriptions').doc(o.subscriptionId);
-    const sub = (await tx.get(subRef)).data() as SubscriptionDoc | undefined;
+    const stored = (await tx.get(subRef)).data() as SubscriptionDoc | undefined;
+    // A tombstone or half-written doc has no endpoint/settings: treat it like an inactive subscription.
+    const sub = stored?.status === 'active' && stored.endpoint && stored.keys && stored.settings ? stored as ActiveSub : undefined;
     const slot = sub?.settings.slots.find((s) => s.slotId === o.slotId);
-    const n = sub && slot && o.kind !== 'snooze' ? nextOccurrence(
-      o.subscriptionId, sub.settingsRevision, sub.settings, slot,
-      maxDate(addDays(o.localDate, 1), localDate(now())), deps.snapshotFor, deps.freshnessSec,
-    ) : null;
-    const nextRef = n ? db.collection('occurrences').doc(n.key) : null;
-    const next: Next = n && nextRef && !(await tx.get(nextRef)).exists ? { ref: nextRef, doc: n.doc } : null;
-    const finish = (status: OccurrenceDoc['status'], lastErrorCategory: string, materialize: boolean) => {
+    // Materialize the next day; never after a snooze, which is one-off (ADR-14).
+    const due = sub && slot && o.kind !== 'snooze'
+      ? nextDue(slot, sub.settings, deps.snapshotFor, now(), maxDate(addDay(o.localDate), localDate(now()))) : null;
+    const n = due && due !== 'suspended' ? occurrenceDoc(o.subscriptionId, slot!, due, sub!.settingsRevision, deps.freshnessSec) : null;
+    const nextRef = n ? db.collection('occurrences').doc(occurrenceKey(n)) : null;
+    const next: Next = n && nextRef && !(await tx.get(nextRef)).exists ? { ref: nextRef, doc: n } : null;
+    const finish = (status: StoredOccurrence['status'], lastErrorCategory: string, materialize: boolean) => {
       tx.update(ref, { status, lastErrorCategory, leaseUntil: null, workerRunId: runId });
       if (materialize && next) tx.create(next.ref, next.doc);
       return { outcome: status as Outcome };
     };
 
     // Superseded or turned off: the API already cancelled and recreated, so no next occurrence here.
-    if (!sub || sub.status !== 'active') return finish('cancelled', 'inactive', false);
+    if (!sub) return finish('cancelled', 'inactive', false);
     if (!slot || sub.settingsRevision !== o.settingsRevision) return finish('skipped', 'superseded', false);
     if (!sub.settings.remindersActive) return finish('cancelled', 'reminders_inactive', false);
     // Dropped but the schedule continues (06 §5, ADR-06).
